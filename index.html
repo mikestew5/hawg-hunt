@@ -1,0 +1,2323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sack Lindsay Hawg Hunter Classic 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rye&family=Stardos+Stencil:wght@400;700&family=JetBrains+Mono:wght@400;700;800&family=Bitter:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================================
+   SACK LINDSAY HAWG HUNTER CLASSIC 2026
+   --------------------------------------------------------------------------
+   Single-file scoreboard. Texas hunting cabin meets dive bar leaderboard.
+   ALL EXPERIMENTABLE VALUES ARE MARKED WITH "// TWEAK ME" COMMENTS
+   ========================================================================== */
+
+:root {
+  /* === COLOR PALETTE (TWEAK ME) === */
+  --bg-deep:    #14110d;     /* main background — deep almost-black brown */
+  --bg-card:    #1f1812;     /* card/panel background */
+  --bg-elev:    #2d2218;     /* elevated card / hover */
+  --orange:     #E85D2F;     /* hunter orange — primary accent */
+  --amber:      #D4A53A;     /* beer amber — secondary accent */
+  --blood:      #8B1A1A;     /* danger/blood red */
+  --cream:      #F4E8D0;     /* off-white text */
+  --olive:      #6B7A3F;     /* muted green */
+  --rust:       #6E3A1F;     /* rust border */
+  --dim:        rgba(244, 232, 208, 0.6);
+  --faint:      rgba(244, 232, 208, 0.25);
+  --hairline:   rgba(244, 232, 208, 0.12);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+
+body {
+  background: var(--bg-deep);
+  color: var(--cream);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 100vh;
+  overflow-x: hidden;
+  /* Subtle radial warmth */
+  background-image:
+    radial-gradient(circle at 15% 0%, rgba(232, 93, 47, 0.08) 0%, transparent 40%),
+    radial-gradient(circle at 85% 100%, rgba(212, 165, 58, 0.05) 0%, transparent 45%);
+  background-attachment: fixed;
+}
+
+/* Film grain overlay using SVG noise — adds tactile feel */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  opacity: 0.06;
+  pointer-events: none;
+  z-index: 100;
+  mix-blend-mode: overlay;
+}
+
+/* Typography utility classes */
+.display { font-family: 'Rye', serif; font-weight: 400; letter-spacing: 0.01em; }
+.stencil { font-family: 'Stardos Stencil', sans-serif; letter-spacing: 0.12em; text-transform: uppercase; }
+.mono    { font-family: 'JetBrains Mono', monospace; }
+.serif   { font-family: 'Bitter', serif; }
+
+/* ============ HEADER ============ */
+header {
+  border-bottom: 1px solid var(--hairline);
+  padding: 14px 16px 10px;
+  background: linear-gradient(180deg, rgba(20,17,13,0.95), rgba(20,17,13,0.85));
+  backdrop-filter: blur(8px);
+  position: sticky; top: 0; z-index: 50;
+}
+
+.title-strip {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.title-strip h1 {
+  font-family: 'Rye', serif;
+  font-size: 18px;
+  color: var(--orange);
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  text-shadow: 0 0 20px rgba(232,93,47,0.3);
+}
+
+.title-sub {
+  font-family: 'Stardos Stencil', sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: var(--dim);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.who-am-i {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: var(--bg-elev);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dim);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.who-am-i strong { color: var(--cream); letter-spacing: 0.05em; }
+.who-am-i.admin { border-color: var(--orange); color: var(--orange); }
+.who-am-i:hover { background: var(--rust); }
+
+/* Day tabs */
+.day-strip {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.day-tab {
+  flex: 1;
+  text-align: center;
+  padding: 8px 4px;
+  font-family: 'Stardos Stencil', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  background: var(--bg-card);
+  border: 1px solid var(--hairline);
+  color: var(--dim);
+  cursor: pointer;
+  transition: all 0.15s;
+  position: relative;
+}
+.day-tab.active {
+  background: var(--orange);
+  color: var(--bg-deep);
+  border-color: var(--orange);
+  font-weight: 700;
+}
+.day-tab.voting-open::after {
+  content: '';
+  position: absolute;
+  top: 4px; right: 4px;
+  width: 6px; height: 6px;
+  background: var(--blood);
+  border-radius: 50%;
+  box-shadow: 0 0 8px var(--blood);
+  animation: pulse 1.5s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+/* ============ NAV TABS ============ */
+nav.tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--bg-deep);
+  position: sticky; top: 96px; z-index: 40;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+nav.tabs::-webkit-scrollbar { display: none; }
+nav.tabs button {
+  background: none;
+  border: none;
+  color: var(--dim);
+  font-family: 'Stardos Stencil', sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.15em;
+  padding: 14px 18px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition: all 0.15s;
+  text-transform: uppercase;
+}
+nav.tabs button.active {
+  color: var(--orange);
+  border-bottom-color: var(--orange);
+}
+nav.tabs button:hover { color: var(--cream); }
+nav.tabs button .badge {
+  display: inline-block;
+  margin-left: 6px;
+  background: var(--blood);
+  color: var(--cream);
+  font-size: 9px;
+  padding: 1px 5px;
+  border-radius: 8px;
+  vertical-align: 1px;
+}
+
+/* ============ MAIN CONTENT ============ */
+main {
+  padding: 16px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding-bottom: 80px;
+}
+
+.section-label {
+  font-family: 'Stardos Stencil', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--orange);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.section-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--rust), transparent);
+}
+
+.section-label.amber { color: var(--amber); }
+.section-label.amber::after { background: linear-gradient(90deg, rgba(212,165,58,0.5), transparent); }
+
+/* ============ LEADERBOARD ============ */
+.lb-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.lb-filters button {
+  background: var(--bg-card);
+  border: 1px solid var(--hairline);
+  color: var(--dim);
+  font-family: 'Stardos Stencil', sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  padding: 6px 11px;
+  cursor: pointer;
+  text-transform: uppercase;
+  transition: all 0.15s;
+}
+.lb-filters button.active {
+  background: var(--cream);
+  color: var(--bg-deep);
+  border-color: var(--cream);
+}
+
+.lb-row {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--hairline);
+  border-left-width: 3px;
+  border-left-color: var(--rust);
+  margin-bottom: 6px;
+  transition: all 0.2s;
+}
+.lb-row:hover { background: var(--bg-elev); }
+.lb-row.rank-1 { border-left-color: var(--orange); background: linear-gradient(90deg, rgba(232,93,47,0.12), var(--bg-card) 60%); }
+.lb-row.rank-2 { border-left-color: var(--amber); }
+.lb-row.rank-3 { border-left-color: var(--olive); }
+
+.lb-rank {
+  font-family: 'Rye', serif;
+  font-size: 22px;
+  color: var(--orange);
+  text-align: center;
+  line-height: 1;
+}
+.lb-row:not(.rank-1) .lb-rank { color: var(--dim); }
+
+.lb-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.lb-name .nick {
+  font-family: 'Bitter', serif;
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--cream);
+  letter-spacing: 0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lb-name .real {
+  font-size: 10px;
+  color: var(--dim);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+.lb-score {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.lb-score .num {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 800;
+  font-size: 24px;
+  color: var(--orange);
+  line-height: 1;
+}
+.lb-score .label {
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  color: var(--dim);
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+.lb-row:not(.rank-1) .lb-score .num { color: var(--cream); }
+
+/* Records strip */
+.records-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.record-card {
+  background: var(--bg-card);
+  border: 1px solid var(--hairline);
+  padding: 12px;
+  position: relative;
+  overflow: hidden;
+}
+.record-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--amber);
+}
+.record-card.hog::before { background: var(--orange); }
+.record-card .rec-label {
+  font-family: 'Stardos Stencil', sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  color: var(--dim);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.record-card .rec-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 800;
+  font-size: 22px;
+  color: var(--cream);
+  line-height: 1.1;
+}
+.record-card .rec-holder {
+  font-family: 'Bitter', serif;
+  font-size: 12px;
+  color: var(--orange);
+  margin-top: 4px;
+}
+.record-card .rec-empty { color: var(--dim); font-style: italic; font-size: 11px; margin-top: 4px; }
+
+/* Daily winners panel */
+.winners-grid {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.winner-card {
+  background: linear-gradient(135deg, var(--bg-card), var(--bg-elev));
+  border: 1px solid var(--rust);
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.winner-card .w-title {
+  font-family: 'Stardos Stencil', sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: var(--dim);
+  text-transform: uppercase;
+}
+.winner-card .w-name {
+  font-family: 'Bitter', serif;
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--amber);
+  margin-top: 2px;
+}
+.winner-card.goon { border-left: 3px solid var(--amber); }
+.winner-card.lackluster { border-left: 3px solid var(--blood); }
+.winner-card.lackluster .w-name { color: var(--blood); }
+.winner-card.sendit { border-left: 3px solid var(--orange); }
+.winner-card.sendit .w-name { color: var(--orange); }
+
+/* ============ STATS ENTRY ============ */
+.quick-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.stat-button {
+  background: var(--bg-card);
+  border: 1px solid var(--hairline);
+  border-left: 3px solid var(--orange);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: left;
+}
+.stat-button:hover { background: var(--bg-elev); transform: translateY(-1px); }
+.stat-button:active { transform: translateY(0); }
+.stat-button .icon { font-size: 20px; margin-bottom: 6px; }
+.stat-button .label {
+  font-family: 'Stardos Stencil', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--dim);
+  text-transform: uppercase;
+}
+.stat-button .count {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 800;
+  font-size: 22px;
+  color: var(--cream);
+  margin-top: 4px;
+}
+.stat-button .delta {
+  font-size: 10px;
+  color: var(--amber);
+  margin-top: 2px;
+  letter-spacing: 0.05em;
+}
+
+.stat-button.beer { border-left-color: var(--amber); }
+.stat-button.energy { border-left-color: var(--blood); }
+.stat-button.miss { border-left-color: var(--olive); }
+
+/* Forms */
+.form-block {
+  background: var(--bg-card);
+  border: 1px solid var(--hairline);
+  padding: 14px;
+  margin-bottom: 12px;
+}
+.form-block h3 {
+  font-family: 'Stardos Stencil', sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.15em;
+  color: var(--orange);
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.field-row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+.field-row label {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--dim);
+  text-transform: uppercase;
+  flex: 1;
+}
+.field-row input, .field-row select, input.text-input, select.text-input {
+  background: var(--bg-deep);
+  border: 1px solid var(--hairline);
+  color: var(--cream);
+  padding: 9px 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  width: 110px;
+}
+input.text-input, select.text-input { width: 100%; }
+input:focus, select:focus { outline: none; border-color: var(--orange); }
+
+textarea {
+  width: 100%;
+  background: var(--bg-deep);
+  border: 1px solid var(--hairline);
+  color: var(--cream);
+  padding: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  resize: vertical;
+  min-height: 70px;
+}
+textarea:focus { outline: none; border-color: var(--orange); }
+
+/* Buttons */
+.btn {
+  background: var(--orange);
+  color: var(--bg-deep);
+  border: none;
+  font-family: 'Stardos Stencil', sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.15em;
+  padding: 11px 18px;
+  cursor: pointer;
+  text-transform: uppercase;
+  font-weight: 700;
+  transition: all 0.15s;
+}
+.btn:hover { background: var(--amber); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn.ghost {
+  background: transparent;
+  border: 1px solid var(--hairline);
+  color: var(--cream);
+}
+.btn.ghost:hover { border-color: var(--orange); color: var(--orange); background: transparent; }
+.btn.danger { background: var(--blood); color: var(--cream); }
+.btn.danger:hover { background: #a83333; }
+.btn.full { width: 100%; }
+.btn.sm { padding: 6px 10px; font-size: 10px; }
+
+/* ============ VOTING ============ */
+.ballot {
+  background: var(--bg-card);
+  border: 1px solid var(--hairline);
+  padding: 14px;
+  margin-bottom: 14px;
+}
+.ballot h3 {
+  font-family: 'Rye', serif;
+  font-size: 18px;
+  color: var(--orange);
+  margin-bottom: 4px;
+}
+.ballot .desc {
+  font-size: 11px;
+  color: var(--dim);
+  margin-bottom: 12px;
+  line-height: 1.5;
+  letter-spacing: 0.03em;
+}
+.ballot.locked { opacity: 0.55; }
+.ballot.locked .check { color: var(--olive); }
+
+.choice-grid { display: grid; gap: 6px; }
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg-deep);
+  border: 1px solid var(--hairline);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.choice:hover { border-color: var(--orange); }
+.choice.selected { background: var(--rust); border-color: var(--orange); }
+.choice .name { flex: 1; font-family: 'Bitter', serif; font-weight: 700; }
+.choice .rank-badge {
+  font-family: 'Stardos Stencil', sans-serif;
+  font-size: 10px;
+  background: var(--orange);
+  color: var(--bg-deep);
+  padding: 3px 8px;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.choice.disabled { opacity: 0.4; cursor: not-allowed; }
+
+.submission-text {
+  font-family: 'Bitter', serif;
+  font-style: italic;
+  font-size: 13px;
+  flex: 1;
+  line-height: 1.4;
+}
+.submission-author {
+  font-size: 9px;
+  color: var(--dim);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-top: 2px;
+  font-style: normal;
+}
+
+/* ============ ADMIN ============ */
+.admin-section {
+  border: 1px solid var(--orange);
+  border-left-width: 3px;
+  background: rgba(232, 93, 47, 0.04);
+  padding: 14px;
+  margin-bottom: 14px;
+}
+.admin-section h3 {
+  font-family: 'Stardos Stencil', sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.15em;
+  color: var(--orange);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  background: var(--bg-deep);
+  border: 1px solid var(--hairline);
+  cursor: pointer;
+  font-family: 'Stardos Stencil', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.toggle.on { background: var(--blood); color: var(--cream); border-color: var(--blood); }
+.toggle .dot {
+  width: 8px; height: 8px;
+  background: var(--olive);
+  border-radius: 50%;
+}
+.toggle.on .dot { background: var(--cream); animation: pulse 1.5s infinite; }
+
+.scoring-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.scoring-grid label { font-size: 11px; color: var(--dim); letter-spacing: 0.05em; text-transform: uppercase; }
+.scoring-grid input { width: 80px; }
+
+/* PIN entry */
+.pin-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  padding: 20px;
+}
+.pin-modal-inner {
+  background: var(--bg-card);
+  border: 1px solid var(--orange);
+  padding: 24px;
+  max-width: 320px;
+  width: 100%;
+  text-align: center;
+}
+.pin-modal h2 {
+  font-family: 'Rye', serif;
+  font-size: 22px;
+  color: var(--orange);
+  margin-bottom: 12px;
+}
+.pin-modal p { color: var(--dim); font-size: 12px; margin-bottom: 16px; }
+.pin-modal input {
+  width: 100%;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 24px;
+  text-align: center;
+  letter-spacing: 0.5em;
+  background: var(--bg-deep);
+  border: 1px solid var(--hairline);
+  color: var(--cream);
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.pin-error { color: var(--blood); font-size: 11px; margin-bottom: 10px; min-height: 14px; }
+
+/* ============ TV MODE ============ */
+body.tv-mode {
+  font-size: 24px;
+  overflow: hidden;
+}
+body.tv-mode header, body.tv-mode nav.tabs { display: none; }
+body.tv-mode main {
+  padding: 0;
+  max-width: none;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.tv-stage {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 50px 70px;
+  position: relative;
+}
+.tv-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 30px;
+  border-bottom: 2px solid var(--rust);
+  padding-bottom: 18px;
+}
+.tv-title {
+  font-family: 'Rye', serif;
+  font-size: 56px;
+  color: var(--orange);
+  text-shadow: 0 0 30px rgba(232,93,47,0.4);
+  line-height: 1;
+}
+.tv-subtitle {
+  font-family: 'Stardos Stencil', sans-serif;
+  font-size: 16px;
+  letter-spacing: 0.3em;
+  color: var(--amber);
+  text-transform: uppercase;
+}
+.tv-panel-name {
+  font-family: 'Stardos Stencil', sans-serif;
+  font-size: 24px;
+  letter-spacing: 0.4em;
+  color: var(--orange);
+  text-transform: uppercase;
+  margin-bottom: 24px;
+  text-align: center;
+}
+.tv-content { flex: 1; overflow: hidden; display: flex; flex-direction: column; justify-content: center; }
+.tv-row {
+  display: grid;
+  grid-template-columns: 80px 1fr auto;
+  align-items: center;
+  gap: 30px;
+  padding: 18px 24px;
+  border-left: 4px solid var(--rust);
+  background: var(--bg-card);
+  margin-bottom: 8px;
+}
+.tv-row.rank-1 { border-left-color: var(--orange); background: linear-gradient(90deg, rgba(232,93,47,0.18), var(--bg-card) 50%); }
+.tv-row.rank-2 { border-left-color: var(--amber); }
+.tv-row.rank-3 { border-left-color: var(--olive); }
+.tv-row .rank { font-family: 'Rye', serif; font-size: 48px; color: var(--orange); text-align: center; }
+.tv-row.rank-1 .rank { color: var(--orange); text-shadow: 0 0 20px var(--orange); }
+.tv-row .who { font-family: 'Bitter', serif; font-weight: 700; font-size: 38px; color: var(--cream); }
+.tv-row .pts { font-family: 'JetBrains Mono', monospace; font-weight: 800; font-size: 56px; color: var(--orange); }
+.tv-row.rank-1 .pts { font-size: 72px; }
+.tv-row .pts-unit { font-size: 16px; color: var(--dim); letter-spacing: 0.2em; text-transform: uppercase; }
+
+.tv-quote {
+  text-align: center;
+  padding: 40px;
+}
+.tv-quote .text {
+  font-family: 'Bitter', serif;
+  font-style: italic;
+  font-size: 48px;
+  color: var(--cream);
+  line-height: 1.3;
+  margin-bottom: 30px;
+  text-shadow: 0 4px 20px rgba(0,0,0,0.6);
+}
+.tv-quote .text::before { content: '"'; font-size: 80px; color: var(--orange); display: block; line-height: 0.5; margin-bottom: 20px; }
+.tv-quote .author {
+  font-family: 'Stardos Stencil', sans-serif;
+  font-size: 22px;
+  letter-spacing: 0.3em;
+  color: var(--amber);
+  text-transform: uppercase;
+}
+
+.tv-progress {
+  position: absolute;
+  bottom: 0; left: 0;
+  height: 4px;
+  background: var(--orange);
+  width: 0%;
+  transition: width 100ms linear;
+}
+
+/* ============ MISC ============ */
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--dim);
+  font-style: italic;
+}
+.dim { color: var(--dim); }
+.muted { font-size: 11px; color: var(--dim); letter-spacing: 0.05em; }
+.spacer { height: 24px; }
+
+.player-tag {
+  display: inline-block;
+  padding: 3px 8px;
+  background: var(--bg-elev);
+  border: 1px solid var(--hairline);
+  font-size: 11px;
+  margin: 2px;
+}
+.player-tag .x { color: var(--blood); margin-left: 6px; cursor: pointer; }
+
+.add-player-form {
+  display: grid;
+  gap: 8px;
+  background: var(--bg-card);
+  padding: 14px;
+  border: 1px dashed var(--orange);
+  margin-bottom: 12px;
+}
+
+/* Loader */
+.loader {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--dim);
+  font-family: 'Stardos Stencil', sans-serif;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  font-size: 12px;
+}
+.loader::after { content: ' ...'; animation: dots 1.5s infinite; }
+@keyframes dots {
+  0%, 20% { content: ''; }
+  40% { content: ' .'; }
+  60% { content: ' ..'; }
+  80%, 100% { content: ' ...'; }
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 20px; left: 50%;
+  transform: translateX(-50%);
+  background: var(--orange);
+  color: var(--bg-deep);
+  padding: 10px 18px;
+  font-family: 'Stardos Stencil', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  z-index: 150;
+  animation: toastIn 0.3s, toastOut 0.3s 1.7s forwards;
+}
+@keyframes toastIn { from { transform: translate(-50%, 30px); opacity: 0; } }
+@keyframes toastOut { to { transform: translate(-50%, 30px); opacity: 0; } }
+
+/* Smaller mobile */
+@media (max-width: 420px) {
+  .title-strip h1 { font-size: 16px; }
+  .quick-stats { grid-template-columns: 1fr 1fr; }
+  main { padding: 12px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ====================================================================
+     HEADER & NAV
+     ==================================================================== -->
+<header>
+  <div class="title-strip">
+    <h1>Sack Lindsay<br><span style="color:var(--amber); font-size:0.85em">Hawg Hunter Classic</span></h1>
+    <div style="text-align:right; display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+      <div class="title-sub">EST. 2026</div>
+      <div id="who-am-i" class="who-am-i">— TAP TO PICK —</div>
+    </div>
+  </div>
+  <div id="day-strip" class="day-strip"></div>
+</header>
+
+<nav class="tabs" id="nav-tabs">
+  <button data-view="leaderboard" class="active">Leaderboard</button>
+  <button data-view="stats">My Stats</button>
+  <button data-view="submit">Submit</button>
+  <button data-view="vote">Vote <span id="vote-badge" class="badge" style="display:none">!</span></button>
+  <button data-view="admin">Admin</button>
+</nav>
+
+<main id="main">
+  <div class="loader">Loading the hunt</div>
+</main>
+
+<div id="toasts"></div>
+
+<!-- ====================================================================
+     FIREBASE + APP LOGIC
+     ==================================================================== -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+import {
+  getDatabase, ref, onValue, set, update, push, remove, get, child
+} from "https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js";
+
+/* ====================================================================
+   ⚙️  STEP 1 — PASTE YOUR FIREBASE CONFIG HERE
+   --------------------------------------------------------------------
+   From your existing Bottom Shelf Games Firebase project, grab the
+   config object (Firebase console → project settings → "Your apps").
+   Make sure Realtime Database is enabled in that project.
+   ==================================================================== */
+const firebaseConfig = {
+  apiKey: "AIzaSyBk6-GOW3oJ78G3TYCvi8D0R9Hl4UYQfSY",
+  authDomain: "bottomshelfgames-d1ce6.firebaseapp.com",
+  databaseURL: "https://bottomshelfgames-d1ce6-default-rtdb.firebaseio.com",
+  projectId: "bottomshelfgames-d1ce6",
+  storageBucket: "bottomshelfgames-d1ce6.firebasestorage.app",
+  messagingSenderId: "774344837404",
+  appId: "1:774344837404:web:ae975586f3d0c7b47712d9",
+  measurementId: "G-94Y490XKGM"
+};
+
+/* All scoreboard data lives under this key in the database.
+   Change this if you ever want a fresh start — old data stays untouched. */
+const ROOT_PATH = 'sackLindsay2026';  // TWEAK ME
+
+/* ====================================================================
+   CONSTANTS — TWEAK FREELY
+   ==================================================================== */
+
+// Trip days. id = stable Firebase key, label = what shows on tabs.
+// Wed is setup night; Thu/Fri/Sat are hunt days.
+const DAYS = [
+  { id: 'wed', label: 'WED', date: 'Apr 29' },  // TWEAK ME — setup night
+  { id: 'thu', label: 'THU', date: 'Apr 30' },
+  { id: 'fri', label: 'FRI', date: 'May 1'  },
+  { id: 'sat', label: 'SAT', date: 'May 2'  }
+];
+
+// Default scoring values. Admin can change these live in the app, and
+// changes are stored in Firebase — these are only the seed values.
+const DEFAULT_SCORING = {
+  hog: 15,                  // TWEAK ME — points per hog killed
+  beer: 1,
+  energyDrink: 1,
+  miss: -2,                 // negative = penalty
+  firstBlood: 5,            // bonus for first kill of the day
+  mrGoon: 20,               // daily best-performance award
+  mrLackluster: -10,        // daily worst-performance award (negative)
+  sendIt: 15,               // daily boldest move award
+  biggestHogBonus: 50,      // trip-long bonus for record holder
+  longestShotBonus: 30,     // trip-long bonus for record holder
+  quoteFirst: 5,
+  quoteSecond: 3,
+  quoteThird: 1,
+  photoFirst: 5,
+  photoSecond: 3,
+  photoThird: 1
+};
+
+// Built-in stats. Order = order they show in the quick-add grid.
+const STAT_DEFS = [
+  { id: 'hog',         label: 'HOG',          icon: '🐗', cls: '' },
+  { id: 'beer',        label: 'BEER',         icon: '🍺', cls: 'beer' },
+  { id: 'energyDrink', label: 'ENERGY DRINK', icon: '⚡', cls: 'energy' },
+  { id: 'miss',        label: 'MISS',         icon: '💨', cls: 'miss' }
+];
+
+const ADMIN_PIN = '3742';   // TWEAK ME — admin override PIN
+
+// Voting categories that are simple "pick 1 person"
+const SINGLE_VOTE_CATS = [
+  { id: 'mrGoon',       title: 'Mr. Goon',       desc: 'Best performance of the day.', pos: true },
+  { id: 'mrLackluster', title: 'Mr. Lackluster', desc: 'Worst performance of the day. Vote for yourself if you earned it.', pos: false },
+  { id: 'sendIt',       title: 'Send It',        desc: 'Boldest, dumbest, or most committed move.', pos: true }
+];
+
+/* ====================================================================
+   FIREBASE INIT + STATE
+   ==================================================================== */
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+// All app state lives in this single object. Anything that mutates UI
+// goes through `setState()` which triggers a re-render.
+const state = {
+  loaded: false,
+  players: {},        // { playerId: { name, nickname, addedAt } }
+  rawStats: {},       // { dayId: { playerId: {...} } }
+  submissions: {},    // { dayId: { quotes: {...}, photos: {...} } }
+  votes: {},          // { dayId: { mrGoon: {voterId: targetId}, ... } }
+  winners: {},        // { dayId: { mrGoon: pid, quoteFirst: {subId, playerId, text}, ... } }
+  config: {
+    scoring: { ...DEFAULT_SCORING },
+    customStats: {},
+    votingOpen: {},
+    currentDay: 'wed'
+  },
+
+  // Local-only state (this device)
+  view: 'leaderboard',
+  selectedDay: 'wed',
+  thisPlayerId: localStorage.getItem('sl_thisPlayerId') || null,
+  isAdmin: localStorage.getItem('sl_admin') === '1',
+  pinModalOpen: false,
+  lbFilter: 'total',
+  // Pending vote selections (before user hits "Submit ballot")
+  pendingVotes: {}
+};
+
+// Use device-local UUID as voter identity until they pick a player.
+// Once they pick a player, votes are tied to playerId for clarity.
+function getVoterId() {
+  return state.thisPlayerId || 'anon-' + getDeviceId();
+}
+function getDeviceId() {
+  let id = localStorage.getItem('sl_deviceId');
+  if (!id) {
+    id = 'd_' + Math.random().toString(36).slice(2, 10);
+    localStorage.setItem('sl_deviceId', id);
+  }
+  return id;
+}
+
+/* ====================================================================
+   DATA LISTENERS — sync from Firebase to local state
+   ==================================================================== */
+function attachListeners() {
+  const paths = [
+    ['players',     'players'],
+    ['rawStats',    'rawStats'],
+    ['submissions', 'submissions'],
+    ['votes',       'votes'],
+    ['winners',     'winners'],
+    ['config',      'config']
+  ];
+  paths.forEach(([key, path]) => {
+    onValue(ref(db, ROOT_PATH + '/' + path), (snap) => {
+      const v = snap.val() || {};
+      if (key === 'config') {
+        state.config = {
+          scoring:     { ...DEFAULT_SCORING, ...(v.scoring || {}) },
+          customStats: v.customStats || {},
+          votingOpen:  v.votingOpen  || {},
+          currentDay:  v.currentDay  || pickDefaultDay()
+        };
+      } else {
+        state[key] = v;
+      }
+      if (!state.loaded) {
+        state.loaded = true;
+        // Default selectedDay = today's day if it matches, else config.currentDay
+        state.selectedDay = state.config.currentDay || 'wed';
+      }
+      render();
+    });
+  });
+
+  // Seed config if missing on first ever load
+  get(ref(db, ROOT_PATH + '/config')).then(snap => {
+    if (!snap.exists()) {
+      set(ref(db, ROOT_PATH + '/config'), {
+        scoring: DEFAULT_SCORING,
+        customStats: {},
+        votingOpen: {},
+        currentDay: pickDefaultDay()
+      });
+    }
+  });
+}
+
+function pickDefaultDay() {
+  // Try to match real today to a known day, fall back to first day
+  const today = new Date();
+  const wd = today.getDay(); // 0=Sun, 3=Wed
+  const map = { 3: 'wed', 4: 'thu', 5: 'fri', 6: 'sat' };
+  return map[wd] || 'wed';
+}
+
+/* ====================================================================
+   SCORING — pure compute from raw data + config
+   --------------------------------------------------------------------
+   Raw stats are NEVER modified by scoring changes. If you tweak the
+   scoring numbers in the admin panel, all leaderboards instantly
+   recompute from the same underlying data. The raw stats are the
+   source of truth — the leaderboard is just a view.
+   ==================================================================== */
+function computeStandings() {
+  const { scoring, customStats } = state.config;
+  const players = state.players || {};
+  const standings = {};
+
+  // Initialize each player
+  Object.entries(players).forEach(([pid, p]) => {
+    standings[pid] = {
+      pid, name: p.name, nickname: p.nickname || p.name,
+      total: 0,
+      hogs: 0, beers: 0, energyDrinks: 0, misses: 0,
+      biggestHog: 0, longestShot: 0,
+      firstBloods: 0,
+      mrGoonWins: 0, mrLacklusterWins: 0, sendItWins: 0,
+      quoteFirsts: 0, quoteSeconds: 0, quoteThirds: 0,
+      photoFirsts: 0, photoSeconds: 0, photoThirds: 0,
+      customCounts: {}  // statId -> count
+    };
+  });
+
+  // Walk every day's raw data
+  Object.entries(state.rawStats || {}).forEach(([dayId, dayData]) => {
+    Object.entries(dayData || {}).forEach(([pid, pd]) => {
+      const s = standings[pid]; if (!s) return;
+      s.hogs += pd.hogs || 0;
+      s.beers += pd.beers || 0;
+      s.energyDrinks += pd.energyDrinks || 0;
+      s.misses += pd.misses || 0;
+      if ((pd.biggestHog || 0) > s.biggestHog) s.biggestHog = pd.biggestHog;
+      if ((pd.longestShot || 0) > s.longestShot) s.longestShot = pd.longestShot;
+      if (pd.firstBlood) s.firstBloods += 1;
+
+      // Custom stat counts
+      Object.keys(customStats || {}).forEach(statId => {
+        const k = 'custom_' + statId;
+        if (pd[k]) {
+          s.customCounts[statId] = (s.customCounts[statId] || 0) + pd[k];
+        }
+      });
+    });
+  });
+
+  // Walk daily winners
+  Object.entries(state.winners || {}).forEach(([dayId, w]) => {
+    if (w.mrGoon && standings[w.mrGoon]) standings[w.mrGoon].mrGoonWins += 1;
+    if (w.mrLackluster && standings[w.mrLackluster]) standings[w.mrLackluster].mrLacklusterWins += 1;
+    if (w.sendIt && standings[w.sendIt]) standings[w.sendIt].sendItWins += 1;
+    // Quote/photo winners — each rank stored as { submissionId, playerId, text }
+    ['quoteFirst','quoteSecond','quoteThird','photoFirst','photoSecond','photoThird'].forEach(k => {
+      const obj = w[k]; if (!obj || !obj.playerId) return;
+      const s = standings[obj.playerId]; if (!s) return;
+      const counterKey = k + 's';  // e.g. 'quoteFirsts'
+      s[counterKey] = (s[counterKey] || 0) + 1;
+    });
+  });
+
+  // Find trip records for biggest hog / longest shot
+  let tripBiggestHog = 0, tripLongestShot = 0;
+  let tripBiggestHogPid = null, tripLongestShotPid = null;
+  Object.values(standings).forEach(s => {
+    if (s.biggestHog > tripBiggestHog) { tripBiggestHog = s.biggestHog; tripBiggestHogPid = s.pid; }
+    if (s.longestShot > tripLongestShot) { tripLongestShot = s.longestShot; tripLongestShotPid = s.pid; }
+  });
+
+  // Collect ALL holders of each record (for ties)
+  const biggestHolders  = Object.values(standings).filter(s => s.biggestHog > 0 && s.biggestHog === tripBiggestHog).map(s => s.pid);
+  const longestHolders  = Object.values(standings).filter(s => s.longestShot > 0 && s.longestShot === tripLongestShot).map(s => s.pid);
+
+  // Compute totals
+  Object.values(standings).forEach(s => {
+    let t = 0;
+    t += s.hogs * (scoring.hog || 0);
+    t += s.beers * (scoring.beer || 0);
+    t += s.energyDrinks * (scoring.energyDrink || 0);
+    t += s.misses * (scoring.miss || 0);
+    t += s.firstBloods * (scoring.firstBlood || 0);
+    t += s.mrGoonWins * (scoring.mrGoon || 0);
+    t += s.mrLacklusterWins * (scoring.mrLackluster || 0);
+    t += s.sendItWins * (scoring.sendIt || 0);
+    t += s.quoteFirsts * (scoring.quoteFirst || 0);
+    t += s.quoteSeconds * (scoring.quoteSecond || 0);
+    t += s.quoteThirds * (scoring.quoteThird || 0);
+    t += s.photoFirsts * (scoring.photoFirst || 0);
+    t += s.photoSeconds * (scoring.photoSecond || 0);
+    t += s.photoThirds * (scoring.photoThird || 0);
+
+    // Custom stat points
+    Object.entries(s.customCounts).forEach(([statId, count]) => {
+      const def = state.config.customStats[statId];
+      if (def) t += count * (def.points || 0);
+    });
+
+    // Record bonuses
+    if (biggestHolders.includes(s.pid)) t += scoring.biggestHogBonus || 0;
+    if (longestHolders.includes(s.pid)) t += scoring.longestShotBonus || 0;
+
+    s.total = t;
+  });
+
+  return {
+    standings,
+    tripBiggestHog, tripLongestShot,
+    tripBiggestHogPid, tripLongestShotPid
+  };
+}
+
+/* ====================================================================
+   RENDER — main dispatcher
+   ==================================================================== */
+function render() {
+  // Update header bits
+  renderWhoAmI();
+  renderDayStrip();
+  renderVoteBadge();
+
+  // PIN modal overlay if needed
+  if (state.pinModalOpen) {
+    renderPinModal();
+    return;
+  }
+
+  if (!state.loaded) {
+    document.getElementById('main').innerHTML = '<div class="loader">Loading the hunt</div>';
+    return;
+  }
+
+  // No players yet → show setup
+  if (Object.keys(state.players).length === 0) {
+    renderPlayerSetup();
+    return;
+  }
+
+  // Pick view
+  switch (state.view) {
+    case 'leaderboard': renderLeaderboard(); break;
+    case 'stats':       renderStatsEntry();  break;
+    case 'vote':        renderVoting();      break;
+    case 'submit':      renderSubmit();      break;
+    case 'admin':       renderAdmin();       break;
+  }
+
+  // Sync nav active state
+  document.querySelectorAll('nav.tabs button').forEach(b => {
+    b.classList.toggle('active', b.dataset.view === state.view);
+  });
+}
+
+function renderWhoAmI() {
+  const el = document.getElementById('who-am-i');
+  if (!el) return;
+  const p = state.thisPlayerId && state.players[state.thisPlayerId];
+  if (p) {
+    el.innerHTML = (state.isAdmin ? '★ ' : '') + 'You: <strong>' + esc(p.nickname || p.name) + '</strong>';
+    el.classList.toggle('admin', state.isAdmin);
+  } else {
+    el.textContent = 'TAP TO PICK YOU';
+    el.classList.remove('admin');
+  }
+}
+
+function renderDayStrip() {
+  const strip = document.getElementById('day-strip');
+  if (!strip) return;
+  strip.innerHTML = DAYS.map(d => {
+    const isVoting = state.config.votingOpen?.[d.id];
+    return `<div class="day-tab ${state.selectedDay === d.id ? 'active' : ''} ${isVoting ? 'voting-open' : ''}" data-day="${d.id}">
+      ${d.label}<br><span style="font-size:8px; opacity:0.7">${d.date}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderVoteBadge() {
+  const badge = document.getElementById('vote-badge');
+  if (!badge) return;
+  const open = state.config.votingOpen?.[state.selectedDay];
+  badge.style.display = open ? 'inline-block' : 'none';
+}
+
+/* ====================================================================
+   VIEW: PLAYER SETUP (first night)
+   ==================================================================== */
+function renderPlayerSetup() {
+  const m = document.getElementById('main');
+  m.innerHTML = `
+    <div class="section-label">First Night Setup</div>
+    <div style="background:var(--bg-card); padding:16px; border-left:3px solid var(--orange); margin-bottom:14px;">
+      <p style="font-family:'Bitter',serif; font-size:14px; line-height:1.5;">
+        Welcome to the <strong style="color:var(--orange)">Sack Lindsay Hawg Hunter Classic</strong>.
+        Add yourself below — pick a nickname, that's what shows on the leaderboard.
+        Pass the phone around so everyone gets in.
+      </p>
+    </div>
+    <div class="add-player-form" id="add-player-form">
+      <input type="text" class="text-input" id="player-name"     placeholder="Real name (e.g., Lindsay)" maxlength="30" autocomplete="off">
+      <input type="text" class="text-input" id="player-nickname" placeholder="Nickname (e.g., Sack)" maxlength="20" autocomplete="off">
+      <button class="btn full" id="add-player-btn">Add Hunter</button>
+    </div>
+    <div class="section-label">Roster</div>
+    <div id="roster-list" style="display:flex; flex-wrap:wrap;">
+      ${Object.entries(state.players).map(([pid, p]) =>
+        `<span class="player-tag">${esc(p.nickname || p.name)}</span>`
+      ).join('') || '<div class="empty-state">No hunters yet. Add the first one above.</div>'}
+    </div>
+  `;
+  document.getElementById('add-player-btn').onclick = handleAddPlayer;
+}
+
+async function handleAddPlayer() {
+  const name = document.getElementById('player-name').value.trim();
+  const nick = document.getElementById('player-nickname').value.trim();
+  if (!name) return toast('Need a name');
+  const newRef = push(ref(db, ROOT_PATH + '/players'));
+  await set(newRef, {
+    name,
+    nickname: nick || name,
+    addedAt: Date.now()
+  });
+  // Auto-claim this player as "me" if I haven't picked yet
+  if (!state.thisPlayerId) {
+    state.thisPlayerId = newRef.key;
+    localStorage.setItem('sl_thisPlayerId', newRef.key);
+  }
+  toast('Hunter added: ' + (nick || name));
+  document.getElementById('player-name').value = '';
+  document.getElementById('player-nickname').value = '';
+}
+
+/* ====================================================================
+   VIEW: LEADERBOARD
+   ==================================================================== */
+function renderLeaderboard() {
+  const { standings, tripBiggestHog, tripLongestShot, tripBiggestHogPid, tripLongestShotPid } = computeStandings();
+  const arr = Object.values(standings);
+
+  // Sort by current filter
+  const filterFn = {
+    total:        (a,b) => b.total - a.total,
+    hogs:         (a,b) => b.hogs - a.hogs,
+    beers:        (a,b) => b.beers - a.beers,
+    energyDrinks: (a,b) => b.energyDrinks - a.energyDrinks,
+    misses:       (a,b) => b.misses - a.misses,
+    biggestHog:   (a,b) => b.biggestHog - a.biggestHog,
+    longestShot:  (a,b) => b.longestShot - a.longestShot
+  };
+  arr.sort(filterFn[state.lbFilter] || filterFn.total);
+
+  const valFn = {
+    total: s => s.total,
+    hogs: s => s.hogs,
+    beers: s => s.beers,
+    energyDrinks: s => s.energyDrinks,
+    misses: s => s.misses,
+    biggestHog: s => s.biggestHog,
+    longestShot: s => s.longestShot
+  };
+  const labelFn = {
+    total: 'PTS', hogs: 'HOGS', beers: 'BEERS', energyDrinks: 'CANS', misses: 'MISS', biggestHog: 'LBS', longestShot: 'YDS'
+  };
+
+  const m = document.getElementById('main');
+  const todayWinners = state.winners?.[state.selectedDay] || {};
+  const dayLabel = DAYS.find(d => d.id === state.selectedDay)?.label || '';
+
+  m.innerHTML = `
+    <div class="section-label">Records</div>
+    <div class="records-grid">
+      <div class="record-card hog">
+        <div class="rec-label">🐗 Biggest Hog</div>
+        <div class="rec-value">${tripBiggestHog > 0 ? tripBiggestHog + ' lbs' : '—'}</div>
+        <div class="${tripBiggestHogPid ? 'rec-holder' : 'rec-empty'}">
+          ${tripBiggestHogPid ? esc(state.players[tripBiggestHogPid]?.nickname || '') : 'no hog yet'}
+        </div>
+      </div>
+      <div class="record-card">
+        <div class="rec-label">🎯 Longest Shot</div>
+        <div class="rec-value">${tripLongestShot > 0 ? tripLongestShot + ' yds' : '—'}</div>
+        <div class="${tripLongestShotPid ? 'rec-holder' : 'rec-empty'}">
+          ${tripLongestShotPid ? esc(state.players[tripLongestShotPid]?.nickname || '') : 'no shot yet'}
+        </div>
+      </div>
+    </div>
+
+    ${(todayWinners.mrGoon || todayWinners.mrLackluster || todayWinners.sendIt) ? `
+      <div class="section-label amber">${dayLabel} Winners</div>
+      <div class="winners-grid">
+        ${todayWinners.mrGoon ? `
+          <div class="winner-card goon">
+            <div><div class="w-title">Mr. Goon</div><div class="w-name">${esc(state.players[todayWinners.mrGoon]?.nickname || '?')}</div></div>
+            <div style="font-family:'Rye',serif; color:var(--amber); font-size:24px;">★</div>
+          </div>` : ''}
+        ${todayWinners.mrLackluster ? `
+          <div class="winner-card lackluster">
+            <div><div class="w-title">Mr. Lackluster</div><div class="w-name">${esc(state.players[todayWinners.mrLackluster]?.nickname || '?')}</div></div>
+            <div style="font-family:'Rye',serif; color:var(--blood); font-size:24px;">↓</div>
+          </div>` : ''}
+        ${todayWinners.sendIt ? `
+          <div class="winner-card sendit">
+            <div><div class="w-title">Send It</div><div class="w-name">${esc(state.players[todayWinners.sendIt]?.nickname || '?')}</div></div>
+            <div style="font-family:'Rye',serif; color:var(--orange); font-size:24px;">⚡</div>
+          </div>` : ''}
+      </div>
+    ` : ''}
+
+    <div class="section-label">Standings</div>
+    <div class="lb-filters">
+      ${['total','hogs','beers','energyDrinks','misses','biggestHog','longestShot'].map(f =>
+        `<button data-filter="${f}" class="${state.lbFilter === f ? 'active' : ''}">${labelFn[f]}</button>`
+      ).join('')}
+    </div>
+    <div>
+      ${arr.map((s, i) => `
+        <div class="lb-row rank-${i+1}">
+          <div class="lb-rank">${i+1}</div>
+          <div class="lb-name">
+            <div class="nick">${esc(s.nickname)}</div>
+            ${s.nickname !== s.name ? `<div class="real">${esc(s.name)}</div>` : ''}
+          </div>
+          <div class="lb-score">
+            <div class="num">${valFn[state.lbFilter](s)}</div>
+            <div class="label">${labelFn[state.lbFilter]}</div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="spacer"></div>
+    <div class="muted" style="text-align:center;">
+      <a href="?tv=1" target="_blank" style="color:var(--amber);">↗ open TV mode</a>
+    </div>
+  `;
+
+  // Filter button handlers
+  document.querySelectorAll('.lb-filters button').forEach(b => {
+    b.onclick = () => { state.lbFilter = b.dataset.filter; render(); };
+  });
+}
+
+/* ====================================================================
+   VIEW: STATS ENTRY (self-serve + admin override)
+   ==================================================================== */
+function renderStatsEntry() {
+  const m = document.getElementById('main');
+  if (!state.thisPlayerId) {
+    m.innerHTML = `
+      <div class="empty-state">
+        Pick who you are first — tap "TAP TO PICK YOU" up top.
+      </div>
+    `;
+    return;
+  }
+
+  // Admin can switch the "active player" to log for someone else
+  const targetPid = state.adminTargetPid || state.thisPlayerId;
+  const dayId = state.selectedDay;
+  const todayStats = state.rawStats?.[dayId]?.[targetPid] || {};
+
+  m.innerHTML = `
+    <div class="section-label">
+      ${DAYS.find(d=>d.id===dayId)?.label} — ${esc(state.players[targetPid]?.nickname || '?')}
+      ${state.isAdmin ? `<button class="btn ghost sm" id="switch-target">Switch player</button>` : ''}
+    </div>
+
+    <div class="quick-stats">
+      ${STAT_DEFS.map(s => `
+        <button class="stat-button ${s.cls}" data-stat="${s.id}">
+          <div class="icon">${s.icon}</div>
+          <div class="label">${s.label}</div>
+          <div class="count">${todayStats[pluralKey(s.id)] || 0}</div>
+          <div class="delta">tap +1 · long-press −1</div>
+        </button>
+      `).join('')}
+      ${Object.entries(state.config.customStats || {}).map(([id, def]) => `
+        <button class="stat-button" style="border-left-color:var(--olive);" data-custom="${id}">
+          <div class="icon">＋</div>
+          <div class="label">${esc(def.name)}</div>
+          <div class="count">${todayStats['custom_' + id] || 0}</div>
+          <div class="delta">${def.points >= 0 ? '+' : ''}${def.points} per</div>
+        </button>
+      `).join('')}
+    </div>
+
+    <div class="form-block">
+      <h3>🐗 Hog Specifics — ${DAYS.find(d=>d.id===dayId)?.label}</h3>
+      <div class="field-row">
+        <label>Biggest hog today (lbs)</label>
+        <input type="number" id="biggest-hog" value="${todayStats.biggestHog || ''}" min="0" step="1">
+      </div>
+      <div class="field-row">
+        <label>Longest shot today (yds)</label>
+        <input type="number" id="longest-shot" value="${todayStats.longestShot || ''}" min="0" step="1">
+      </div>
+      <div class="field-row">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+          <input type="checkbox" id="first-blood" ${todayStats.firstBlood ? 'checked' : ''} style="width:auto;">
+          First blood of the day
+        </label>
+      </div>
+      <button class="btn full" id="save-hog-specifics">Save Specifics</button>
+      <div class="muted" style="margin-top:8px;">
+        Trip records auto-update from these. ${state.isAdmin ? '' : 'Only fill in if it\'s actually yours — admin will sort ties.'}
+      </div>
+    </div>
+
+    ${state.isAdmin ? renderAdminQuickOverride() : `
+      <div class="muted" style="text-align:center; padding-top:10px;">
+        Need to fix something? Ask the admin (best man holds the PIN).
+      </div>
+    `}
+  `;
+
+  // Quick stat tap handlers
+  document.querySelectorAll('.stat-button[data-stat]').forEach(btn => {
+    btn.onclick = () => incrementStat(targetPid, dayId, btn.dataset.stat, 1);
+    btn.oncontextmenu = (e) => { e.preventDefault(); incrementStat(targetPid, dayId, btn.dataset.stat, -1); };
+  });
+  document.querySelectorAll('.stat-button[data-custom]').forEach(btn => {
+    btn.onclick = () => incrementCustomStat(targetPid, dayId, btn.dataset.custom, 1);
+    btn.oncontextmenu = (e) => { e.preventDefault(); incrementCustomStat(targetPid, dayId, btn.dataset.custom, -1); };
+  });
+
+  document.getElementById('save-hog-specifics').onclick = () => saveHogSpecifics(targetPid, dayId);
+
+  if (state.isAdmin) {
+    document.getElementById('switch-target').onclick = () => {
+      const pids = Object.keys(state.players);
+      const idx = pids.indexOf(targetPid);
+      state.adminTargetPid = pids[(idx + 1) % pids.length];
+      render();
+    };
+  }
+}
+
+// Map stat id to its raw key (e.g. "hog" -> "hogs")
+function pluralKey(id) {
+  if (id === 'hog') return 'hogs';
+  if (id === 'beer') return 'beers';
+  if (id === 'energyDrink') return 'energyDrinks';
+  if (id === 'miss') return 'misses';
+  return id;
+}
+
+async function incrementStat(pid, dayId, statId, delta) {
+  const key = pluralKey(statId);
+  const path = `${ROOT_PATH}/rawStats/${dayId}/${pid}/${key}`;
+  const snap = await get(ref(db, path));
+  const cur = snap.val() || 0;
+  const next = Math.max(0, cur + delta);
+  await set(ref(db, path), next);
+  toast(`${statId.toUpperCase()}: ${next}`);
+}
+
+async function incrementCustomStat(pid, dayId, statId, delta) {
+  const path = `${ROOT_PATH}/rawStats/${dayId}/${pid}/custom_${statId}`;
+  const snap = await get(ref(db, path));
+  const cur = snap.val() || 0;
+  const next = Math.max(0, cur + delta);
+  await set(ref(db, path), next);
+  toast(`${state.config.customStats[statId]?.name || 'Stat'}: ${next}`);
+}
+
+async function saveHogSpecifics(pid, dayId) {
+  const big = parseInt(document.getElementById('biggest-hog').value) || 0;
+  const lng = parseInt(document.getElementById('longest-shot').value) || 0;
+  const fb  = document.getElementById('first-blood').checked;
+  await update(ref(db, `${ROOT_PATH}/rawStats/${dayId}/${pid}`), {
+    biggestHog: big,
+    longestShot: lng,
+    firstBlood: fb
+  });
+  toast('Saved');
+}
+
+function renderAdminQuickOverride() {
+  return `
+    <div class="admin-section">
+      <h3>⚙ Admin: Override Counts</h3>
+      <div class="muted" style="margin-bottom:8px;">Right-click (or long-press) any quick-stat button to <em>subtract</em> 1.</div>
+    </div>
+  `;
+}
+
+/* ====================================================================
+   VIEW: SUBMIT (quote / photo nominations)
+   ==================================================================== */
+function renderSubmit() {
+  const m = document.getElementById('main');
+  if (!state.thisPlayerId) {
+    m.innerHTML = `<div class="empty-state">Pick who you are first.</div>`;
+    return;
+  }
+  const dayId = state.selectedDay;
+  const subs = state.submissions?.[dayId] || {};
+
+  m.innerHTML = `
+    <div class="section-label">${DAYS.find(d=>d.id===dayId)?.label} — Submit</div>
+
+    <div class="form-block">
+      <h3>💬 Quote of the Day</h3>
+      <textarea id="quote-text" placeholder="Drop a quote. Who said it, what they said. The dumber the better."></textarea>
+      <div style="margin-top:8px;"><button class="btn" id="submit-quote">Submit Quote</button></div>
+    </div>
+
+    <div class="form-block">
+      <h3>📸 Photo of the Day</h3>
+      <textarea id="photo-text" placeholder="Describe the photo to nominate it (e.g., 'Bobby's selfie with the boar'). We'll vote on descriptions tonight — no upload needed."></textarea>
+      <div style="margin-top:8px;"><button class="btn" id="submit-photo">Submit Photo</button></div>
+    </div>
+
+    <div class="section-label">${DAYS.find(d=>d.id===dayId)?.label} Submissions So Far</div>
+
+    <div style="margin-bottom:12px;">
+      <div class="muted" style="margin-bottom:6px;">QUOTES (${Object.keys(subs.quotes || {}).length})</div>
+      ${Object.entries(subs.quotes || {}).map(([id, q]) => `
+        <div class="ballot" style="padding:10px;">
+          <div class="submission-text">${esc(q.text)}</div>
+          <div class="submission-author">— submitted by ${esc(state.players[q.playerId]?.nickname || '?')}
+            ${(q.playerId === state.thisPlayerId || state.isAdmin) ? `<button class="btn ghost sm" data-del-quote="${id}" style="margin-left:8px;">×</button>` : ''}
+          </div>
+        </div>
+      `).join('') || '<div class="empty-state">none yet</div>'}
+    </div>
+
+    <div>
+      <div class="muted" style="margin-bottom:6px;">PHOTOS (${Object.keys(subs.photos || {}).length})</div>
+      ${Object.entries(subs.photos || {}).map(([id, q]) => `
+        <div class="ballot" style="padding:10px;">
+          <div class="submission-text">${esc(q.text)}</div>
+          <div class="submission-author">— submitted by ${esc(state.players[q.playerId]?.nickname || '?')}
+            ${(q.playerId === state.thisPlayerId || state.isAdmin) ? `<button class="btn ghost sm" data-del-photo="${id}" style="margin-left:8px;">×</button>` : ''}
+          </div>
+        </div>
+      `).join('') || '<div class="empty-state">none yet</div>'}
+    </div>
+  `;
+
+  document.getElementById('submit-quote').onclick = async () => {
+    const ta = document.getElementById('quote-text');
+    const text = ta.value.trim();
+    if (!text) return toast('Need text');
+    ta.value = ''; // clear before async write so it feels instant
+    const r = push(ref(db, `${ROOT_PATH}/submissions/${dayId}/quotes`));
+    await set(r, { text, playerId: state.thisPlayerId, addedAt: Date.now() });
+    toast('Quote submitted');
+  };
+  document.getElementById('submit-photo').onclick = async () => {
+    const ta = document.getElementById('photo-text');
+    const text = ta.value.trim();
+    if (!text) return toast('Need text');
+    ta.value = '';
+    const r = push(ref(db, `${ROOT_PATH}/submissions/${dayId}/photos`));
+    await set(r, { text, playerId: state.thisPlayerId, addedAt: Date.now() });
+    toast('Photo submitted');
+  };
+  document.querySelectorAll('[data-del-quote]').forEach(b => {
+    b.onclick = () => remove(ref(db, `${ROOT_PATH}/submissions/${dayId}/quotes/${b.dataset.delQuote}`));
+  });
+  document.querySelectorAll('[data-del-photo]').forEach(b => {
+    b.onclick = () => remove(ref(db, `${ROOT_PATH}/submissions/${dayId}/photos/${b.dataset.delPhoto}`));
+  });
+}
+
+/* ====================================================================
+   VIEW: VOTING
+   ==================================================================== */
+function renderVoting() {
+  const m = document.getElementById('main');
+  const dayId = state.selectedDay;
+  const open = state.config.votingOpen?.[dayId];
+
+  if (!state.thisPlayerId) {
+    m.innerHTML = `<div class="empty-state">Pick who you are first.</div>`;
+    return;
+  }
+  if (!open) {
+    m.innerHTML = `
+      <div class="section-label">${DAYS.find(d=>d.id===dayId)?.label} — Voting</div>
+      <div class="empty-state">
+        🔒 Voting is closed for this day.<br>
+        ${state.isAdmin ? 'Open it from the Admin tab when ready.' : 'Wait for the admin to open it tonight.'}
+      </div>
+    `;
+    return;
+  }
+
+  const myVotes = {
+    mrGoon:       state.votes?.[dayId]?.mrGoon?.[state.thisPlayerId] || null,
+    mrLackluster: state.votes?.[dayId]?.mrLackluster?.[state.thisPlayerId] || null,
+    sendIt:       state.votes?.[dayId]?.sendIt?.[state.thisPlayerId] || null,
+    quotes:       state.votes?.[dayId]?.quotes?.[state.thisPlayerId] || {},
+    photos:       state.votes?.[dayId]?.photos?.[state.thisPlayerId] || {}
+  };
+
+  const subs = state.submissions?.[dayId] || {};
+  const players = Object.entries(state.players);
+
+  m.innerHTML = `
+    <div class="section-label">${DAYS.find(d=>d.id===dayId)?.label} — Cast Your Votes</div>
+    <div class="muted" style="margin-bottom:14px;">One vote per category. Lock it in by tapping. Tap again to change.</div>
+
+    ${SINGLE_VOTE_CATS.map(cat => `
+      <div class="ballot" id="ballot-${cat.id}">
+        <h3>${cat.title}</h3>
+        <div class="desc">${cat.desc}</div>
+        <div class="choice-grid">
+          ${players.map(([pid, p]) => {
+            // Mr. Goon: can't vote for self. Mr. Lackluster: can. Send It: can.
+            const disabled = (cat.id === 'mrGoon' && pid === state.thisPlayerId);
+            const selected = myVotes[cat.id] === pid;
+            return `<div class="choice ${selected ? 'selected' : ''} ${disabled ? 'disabled' : ''}" data-cat="${cat.id}" data-pid="${pid}">
+              <div class="name">${esc(p.nickname || p.name)}</div>
+              ${selected ? '<div class="rank-badge">YOUR VOTE</div>' : ''}
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+    `).join('')}
+
+    ${renderRankedBallot('quotes', '💬 Quote of the Day', subs.quotes || {}, myVotes.quotes)}
+    ${renderRankedBallot('photos', '📸 Photo of the Day', subs.photos || {}, myVotes.photos)}
+  `;
+
+  document.querySelectorAll('.choice[data-cat]').forEach(el => {
+    el.onclick = () => {
+      if (el.classList.contains('disabled')) return toast("Can't vote for yourself for that one");
+      castSingleVote(dayId, el.dataset.cat, el.dataset.pid);
+    };
+  });
+  document.querySelectorAll('.choice[data-rank-cat]').forEach(el => {
+    el.onclick = () => castRankedVote(dayId, el.dataset.rankCat, el.dataset.subId);
+  });
+}
+
+function renderRankedBallot(kind, title, subs, myRanking) {
+  const subEntries = Object.entries(subs);
+  if (subEntries.length === 0) {
+    return `<div class="ballot"><h3>${title}</h3><div class="empty-state">No submissions today.</div></div>`;
+  }
+  // myRanking: { first: subId, second: subId, third: subId }
+  const rankOf = (subId) => {
+    if (myRanking.first  === subId) return 1;
+    if (myRanking.second === subId) return 2;
+    if (myRanking.third  === subId) return 3;
+    return null;
+  };
+  return `
+    <div class="ballot">
+      <h3>${title}</h3>
+      <div class="desc">Tap to rank — 1st (5pt), 2nd (3pt), 3rd (1pt). Tap again to clear.</div>
+      <div class="choice-grid">
+        ${subEntries.map(([subId, s]) => {
+          const r = rankOf(subId);
+          return `<div class="choice ${r ? 'selected' : ''}" data-rank-cat="${kind}" data-sub-id="${subId}">
+            <div style="flex:1;">
+              <div class="submission-text">${esc(s.text)}</div>
+              <div class="submission-author">— ${esc(state.players[s.playerId]?.nickname || '?')}</div>
+            </div>
+            ${r ? `<div class="rank-badge">${['1ST','2ND','3RD'][r-1]}</div>` : ''}
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+async function castSingleVote(dayId, cat, targetPid) {
+  const path = `${ROOT_PATH}/votes/${dayId}/${cat}/${state.thisPlayerId}`;
+  const snap = await get(ref(db, path));
+  // Toggle: if already voted for this person, clear
+  if (snap.val() === targetPid) {
+    await set(ref(db, path), null);
+    toast('Vote cleared');
+  } else {
+    await set(ref(db, path), targetPid);
+    toast('Vote cast');
+  }
+}
+
+async function castRankedVote(dayId, kind, subId) {
+  const path = `${ROOT_PATH}/votes/${dayId}/${kind}/${state.thisPlayerId}`;
+  const snap = await get(ref(db, path));
+  const cur = snap.val() || {};
+  const next = { ...cur };
+  // Is this submission currently ranked? If so, unrank it. Else assign next free slot.
+  const wasRank = cur.first === subId ? 'first'
+                : cur.second === subId ? 'second'
+                : cur.third === subId ? 'third'
+                : null;
+
+  if (wasRank) {
+    delete next[wasRank];
+    toast('Cleared');
+  } else {
+    if      (!next.first)  { next.first  = subId; toast('Ranked 1st'); }
+    else if (!next.second) { next.second = subId; toast('Ranked 2nd'); }
+    else if (!next.third)  { next.third  = subId; toast('Ranked 3rd'); }
+    else { toast('Already ranked 3 — tap one to clear'); return; }
+  }
+  await set(ref(db, path), next);
+}
+
+/* ====================================================================
+   VIEW: ADMIN
+   ==================================================================== */
+function renderAdmin() {
+  const m = document.getElementById('main');
+  if (!state.isAdmin) {
+    m.innerHTML = `
+      <div class="empty-state">
+        🔒 Admin only.<br>
+        <button class="btn" id="open-pin" style="margin-top:14px;">Enter PIN</button>
+      </div>
+    `;
+    document.getElementById('open-pin').onclick = () => { state.pinModalOpen = true; render(); };
+    return;
+  }
+
+  const dayId = state.selectedDay;
+  const open = state.config.votingOpen?.[dayId];
+  const winners = state.winners?.[dayId] || {};
+  const tally = tallyVotesForDay(dayId);
+
+  m.innerHTML = `
+    <div class="section-label">Admin Console — ${DAYS.find(d=>d.id===dayId)?.label}</div>
+
+    <div class="admin-section">
+      <h3>🗳 Voting Switch</h3>
+      <button class="toggle ${open ? 'on' : ''}" id="toggle-voting">
+        <span class="dot"></span>
+        Voting ${open ? 'OPEN' : 'CLOSED'}
+      </button>
+      <div class="muted" style="margin-top:8px;">
+        Open this when everyone's gathered around. Close it to lock results.
+      </div>
+    </div>
+
+    <div class="admin-section">
+      <h3>🏆 Pick / Confirm Daily Winners</h3>
+      ${SINGLE_VOTE_CATS.map(cat => {
+        const t = tally[cat.id] || [];
+        const cur = winners[cat.id];
+        return `
+          <div style="margin-bottom:14px; padding-bottom:14px; border-bottom:1px solid var(--hairline);">
+            <div style="font-family:'Stardos Stencil'; color:var(--amber); font-size:11px; letter-spacing:0.15em; margin-bottom:6px;">${cat.title.toUpperCase()}</div>
+            ${t.length === 0 ? '<div class="muted">No votes yet.</div>' : `
+              <div class="muted" style="margin-bottom:6px;">Tally: ${t.map(x => esc(state.players[x.pid]?.nickname || '?') + ' ' + x.count).join(' · ')}</div>
+            `}
+            <select class="text-input" id="winner-${cat.id}" style="margin-bottom:6px;">
+              <option value="">— pick winner —</option>
+              ${Object.entries(state.players).map(([pid, p]) =>
+                `<option value="${pid}" ${cur === pid ? 'selected' : ''}>${esc(p.nickname || p.name)}${t.find(x => x.pid === pid) ? ' (' + t.find(x => x.pid === pid).count + ' votes)' : ''}</option>`
+              ).join('')}
+            </select>
+            <button class="btn sm" data-set-winner="${cat.id}">Lock In</button>
+            ${cur ? `<button class="btn ghost sm" data-clear-winner="${cat.id}">Clear</button>` : ''}
+          </div>
+        `;
+      }).join('')}
+
+      ${renderQuotePhotoWinnerPicker(dayId, 'quotes', '💬 Quote of the Day', tally.quotes || [])}
+      ${renderQuotePhotoWinnerPicker(dayId, 'photos', '📸 Photo of the Day', tally.photos || [])}
+    </div>
+
+    <div class="admin-section">
+      <h3>🎯 Scoring Algorithm</h3>
+      <div class="muted" style="margin-bottom:10px;">Changes recompute the leaderboard immediately. Raw stats are never touched.</div>
+      <div class="scoring-grid">
+        ${Object.entries(state.config.scoring).map(([k, v]) => `
+          <label>${k}</label>
+          <input type="number" data-score="${k}" value="${v}" step="1">
+        `).join('')}
+      </div>
+      <button class="btn full" id="save-scoring">Save Scoring</button>
+    </div>
+
+    <div class="admin-section">
+      <h3>＋ Custom Stats</h3>
+      <div class="muted" style="margin-bottom:8px;">Add new stats mid-trip. Each stat needs a name and points-per-add.</div>
+      <div style="display:flex; gap:6px; margin-bottom:10px;">
+        <input type="text" class="text-input" id="custom-name" placeholder="Name (e.g., 'Snake spotted')" style="flex:1;">
+        <input type="number" class="text-input" id="custom-pts" placeholder="Pts" value="3" style="width:80px;">
+        <button class="btn" id="add-custom">Add</button>
+      </div>
+      ${Object.entries(state.config.customStats || {}).map(([id, def]) => `
+        <div style="display:flex; align-items:center; gap:8px; padding:6px; background:var(--bg-deep); margin-bottom:4px;">
+          <span style="flex:1;">${esc(def.name)} <span class="muted">(${def.points >= 0 ? '+' : ''}${def.points})</span></span>
+          <button class="btn ghost sm" data-del-custom="${id}">×</button>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="admin-section">
+      <h3>👥 Roster</h3>
+      <div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:10px;">
+        ${Object.entries(state.players).map(([pid, p]) =>
+          `<span class="player-tag">${esc(p.nickname || p.name)} <span class="x" data-del-player="${pid}">×</span></span>`
+        ).join('')}
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:6px;">
+        <input type="text" class="text-input" id="add-name" placeholder="Name">
+        <input type="text" class="text-input" id="add-nick" placeholder="Nickname">
+        <button class="btn sm" id="admin-add-player">Add</button>
+      </div>
+    </div>
+
+    <div class="admin-section">
+      <h3>⚠ Danger Zone</h3>
+      <button class="btn danger sm" id="lock-out">Lock Admin On This Device</button>
+      <button class="btn danger sm" id="reset-day" style="margin-left:6px;">Reset ${DAYS.find(d=>d.id===dayId)?.label} Stats</button>
+    </div>
+
+    <div class="spacer"></div>
+  `;
+
+  // Wire up admin
+  document.getElementById('toggle-voting').onclick = () =>
+    set(ref(db, `${ROOT_PATH}/config/votingOpen/${dayId}`), !open);
+
+  document.querySelectorAll('[data-set-winner]').forEach(b => {
+    b.onclick = () => {
+      const cat = b.dataset.setWinner;
+      const sel = document.getElementById('winner-' + cat).value;
+      if (!sel) return toast('Pick someone');
+      set(ref(db, `${ROOT_PATH}/winners/${dayId}/${cat}`), sel);
+      toast('Winner locked');
+    };
+  });
+  document.querySelectorAll('[data-clear-winner]').forEach(b => {
+    b.onclick = () => set(ref(db, `${ROOT_PATH}/winners/${dayId}/${b.dataset.clearWinner}`), null);
+  });
+  document.querySelectorAll('[data-set-rank]').forEach(b => {
+    b.onclick = () => {
+      const [kind, rank] = b.dataset.setRank.split('|');
+      const sel = document.getElementById(`winner-${kind}-${rank}`).value;
+      if (!sel) return toast('Pick a submission');
+      const sub = state.submissions?.[dayId]?.[kind]?.[sel];
+      if (!sub) return toast('Submission not found');
+      const winnerKey = kind === 'quotes' ? 'quote' : 'photo';
+      const rankKey = winnerKey + rank.charAt(0).toUpperCase() + rank.slice(1);
+      set(ref(db, `${ROOT_PATH}/winners/${dayId}/${rankKey}`), {
+        submissionId: sel,
+        playerId: sub.playerId,
+        text: sub.text
+      });
+      toast('Locked');
+    };
+  });
+  document.querySelectorAll('[data-clear-rank]').forEach(b => {
+    b.onclick = () => {
+      const [kind, rank] = b.dataset.clearRank.split('|');
+      const winnerKey = kind === 'quotes' ? 'quote' : 'photo';
+      const rankKey = winnerKey + rank.charAt(0).toUpperCase() + rank.slice(1);
+      set(ref(db, `${ROOT_PATH}/winners/${dayId}/${rankKey}`), null);
+    };
+  });
+
+  document.getElementById('save-scoring').onclick = () => {
+    const updates = {};
+    document.querySelectorAll('[data-score]').forEach(inp => {
+      updates[inp.dataset.score] = parseInt(inp.value) || 0;
+    });
+    set(ref(db, `${ROOT_PATH}/config/scoring`), updates);
+    toast('Scoring saved');
+  };
+
+  document.getElementById('add-custom').onclick = () => {
+    const name = document.getElementById('custom-name').value.trim();
+    const pts = parseInt(document.getElementById('custom-pts').value) || 0;
+    if (!name) return toast('Need a name');
+    const newRef = push(ref(db, `${ROOT_PATH}/config/customStats`));
+    set(newRef, { name, points: pts });
+    toast('Custom stat added');
+  };
+  document.querySelectorAll('[data-del-custom]').forEach(b => {
+    b.onclick = () => {
+      if (confirm('Delete this stat? Existing counts stay in raw data but stop scoring.'))
+        remove(ref(db, `${ROOT_PATH}/config/customStats/${b.dataset.delCustom}`));
+    };
+  });
+
+  document.querySelectorAll('[data-del-player]').forEach(b => {
+    b.onclick = () => {
+      if (confirm('Remove this player? Their stats stay but the player disappears from leaderboards.'))
+        remove(ref(db, `${ROOT_PATH}/players/${b.dataset.delPlayer}`));
+    };
+  });
+  document.getElementById('admin-add-player').onclick = () => {
+    const name = document.getElementById('add-name').value.trim();
+    const nick = document.getElementById('add-nick').value.trim();
+    if (!name) return toast('Need a name');
+    push(ref(db, `${ROOT_PATH}/players`), { name, nickname: nick || name, addedAt: Date.now() });
+    toast('Added');
+  };
+
+  document.getElementById('lock-out').onclick = () => {
+    state.isAdmin = false;
+    localStorage.removeItem('sl_admin');
+    toast('Admin off');
+    render();
+  };
+  document.getElementById('reset-day').onclick = () => {
+    if (confirm(`Reset ALL stats, votes, submissions, and winners for ${DAYS.find(d=>d.id===dayId)?.label}? This can't be undone.`)) {
+      remove(ref(db, `${ROOT_PATH}/rawStats/${dayId}`));
+      remove(ref(db, `${ROOT_PATH}/votes/${dayId}`));
+      remove(ref(db, `${ROOT_PATH}/submissions/${dayId}`));
+      remove(ref(db, `${ROOT_PATH}/winners/${dayId}`));
+      toast('Day reset');
+    }
+  };
+}
+
+function renderQuotePhotoWinnerPicker(dayId, kind, title, tally) {
+  const subs = state.submissions?.[dayId]?.[kind] || {};
+  if (Object.keys(subs).length === 0) {
+    return `<div style="margin-bottom:14px; padding-bottom:14px; border-bottom:1px solid var(--hairline);">
+      <div style="font-family:'Stardos Stencil'; color:var(--amber); font-size:11px; letter-spacing:0.15em; margin-bottom:6px;">${title.toUpperCase()}</div>
+      <div class="muted">No submissions today.</div>
+    </div>`;
+  }
+  const winners = state.winners?.[dayId] || {};
+  const wKey = kind === 'quotes' ? 'quote' : 'photo';
+  return `
+    <div style="margin-bottom:14px; padding-bottom:14px; border-bottom:1px solid var(--hairline);">
+      <div style="font-family:'Stardos Stencil'; color:var(--amber); font-size:11px; letter-spacing:0.15em; margin-bottom:6px;">${title.toUpperCase()}</div>
+      ${tally.length === 0 ? '<div class="muted" style="margin-bottom:6px;">No votes cast.</div>' : `
+        <div class="muted" style="margin-bottom:6px;">Borda tally (3/2/1): ${tally.map(x => {
+          const sub = subs[x.subId];
+          return (sub ? esc((sub.text || '').slice(0, 30)) + '… ' : '') + x.points + 'pt';
+        }).join(' · ')}</div>
+      `}
+      ${['first','second','third'].map(rank => {
+        const cur = winners[wKey + rank.charAt(0).toUpperCase() + rank.slice(1)];
+        return `
+          <div style="display:flex; gap:6px; margin-bottom:6px;">
+            <div style="width:50px; font-family:'Stardos Stencil'; font-size:10px; color:var(--dim); align-self:center;">${rank.toUpperCase()}</div>
+            <select class="text-input" id="winner-${kind}-${rank}" style="flex:1;">
+              <option value="">— pick —</option>
+              ${Object.entries(subs).map(([sid, s]) => {
+                const t = tally.find(x => x.subId === sid);
+                return `<option value="${sid}" ${cur?.submissionId === sid ? 'selected' : ''}>${esc((s.text || '').slice(0, 50))}${t ? ' (' + t.points + 'pt)' : ''}</option>`;
+              }).join('')}
+            </select>
+            <button class="btn sm" data-set-rank="${kind}|${rank}">Lock</button>
+            ${cur ? `<button class="btn ghost sm" data-clear-rank="${kind}|${rank}">×</button>` : ''}
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+// Compute vote tallies for a given day so admin can see counts.
+// Filters out votes referencing deleted players or deleted submissions
+// (otherwise the tally would show ghost entries with no name attached).
+function tallyVotesForDay(dayId) {
+  const out = {};
+  const validSubs = {
+    quotes: state.submissions?.[dayId]?.quotes || {},
+    photos: state.submissions?.[dayId]?.photos || {}
+  };
+  // Single-vote cats — drop votes for missing players
+  SINGLE_VOTE_CATS.forEach(cat => {
+    const counts = {};
+    Object.values(state.votes?.[dayId]?.[cat.id] || {}).forEach(targetPid => {
+      if (!targetPid || !state.players[targetPid]) return;
+      counts[targetPid] = (counts[targetPid] || 0) + 1;
+    });
+    out[cat.id] = Object.entries(counts).map(([pid, count]) => ({ pid, count }))
+      .sort((a, b) => b.count - a.count);
+  });
+  // Ranked cats: Borda count — drop ranks pointing at deleted submissions
+  ['quotes','photos'].forEach(kind => {
+    const points = {};
+    Object.values(state.votes?.[dayId]?.[kind] || {}).forEach(ranking => {
+      if (ranking.first  && validSubs[kind][ranking.first])  points[ranking.first]  = (points[ranking.first]  || 0) + 3;
+      if (ranking.second && validSubs[kind][ranking.second]) points[ranking.second] = (points[ranking.second] || 0) + 2;
+      if (ranking.third  && validSubs[kind][ranking.third])  points[ranking.third]  = (points[ranking.third]  || 0) + 1;
+    });
+    out[kind] = Object.entries(points).map(([subId, pts]) => ({ subId, points: pts }))
+      .sort((a, b) => b.points - a.points);
+  });
+  return out;
+}
+
+/* ====================================================================
+   PIN MODAL
+   ==================================================================== */
+function renderPinModal() {
+  const existing = document.getElementById('pin-modal');
+  if (existing) return;
+  const m = document.createElement('div');
+  m.id = 'pin-modal';
+  m.className = 'pin-modal';
+  m.innerHTML = `
+    <div class="pin-modal-inner">
+      <h2>Admin PIN</h2>
+      <p>Enter the 4-digit code to unlock override mode.</p>
+      <input type="tel" maxlength="4" id="pin-input" autocomplete="off" inputmode="numeric">
+      <div class="pin-error" id="pin-error"></div>
+      <button class="btn full" id="pin-submit">Unlock</button>
+      <button class="btn ghost full" id="pin-cancel" style="margin-top:6px;">Cancel</button>
+    </div>
+  `;
+  document.body.appendChild(m);
+  const input = document.getElementById('pin-input');
+  input.focus();
+  document.getElementById('pin-submit').onclick = () => tryPin(input.value);
+  input.onkeydown = e => { if (e.key === 'Enter') tryPin(input.value); };
+  document.getElementById('pin-cancel').onclick = () => {
+    state.pinModalOpen = false;
+    m.remove();
+    render();
+  };
+}
+function tryPin(v) {
+  const errEl = document.getElementById('pin-error');
+  if (v === ADMIN_PIN) {
+    state.isAdmin = true;
+    state.pinModalOpen = false;
+    localStorage.setItem('sl_admin', '1');
+    document.getElementById('pin-modal').remove();
+    toast('★ Admin unlocked');
+    render();
+  } else {
+    errEl.textContent = 'Wrong PIN.';
+  }
+}
+
+/* ====================================================================
+   PLAYER PICKER (who am I?)
+   ==================================================================== */
+function openWhoAmI() {
+  const overlay = document.createElement('div');
+  overlay.className = 'pin-modal';
+  const players = Object.entries(state.players);
+  overlay.innerHTML = `
+    <div class="pin-modal-inner" style="max-width:360px;">
+      <h2>Who Are You?</h2>
+      <p>Pick yourself. We'll save it on this device.</p>
+      ${players.length === 0 ? '<div class="empty-state">No players yet.</div>' :
+        players.map(([pid, p]) => `
+          <button class="btn ghost full" data-pid="${pid}" style="margin-bottom:6px; text-align:left;">
+            ${esc(p.nickname || p.name)}${p.nickname && p.nickname !== p.name ? ` <span class="muted">(${esc(p.name)})</span>` : ''}
+          </button>
+        `).join('')
+      }
+      <button class="btn ghost full" id="who-cancel" style="margin-top:6px;">Cancel</button>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  overlay.querySelectorAll('[data-pid]').forEach(b => {
+    b.onclick = () => {
+      state.thisPlayerId = b.dataset.pid;
+      localStorage.setItem('sl_thisPlayerId', b.dataset.pid);
+      overlay.remove();
+      toast('You\'re set');
+      render();
+    };
+  });
+  document.getElementById('who-cancel').onclick = () => overlay.remove();
+}
+
+/* ====================================================================
+   TOAST + HELPERS
+   ==================================================================== */
+function toast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2000);
+}
+function esc(s) {
+  if (s == null) return '';
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  })[c]);
+}
+
+/* ====================================================================
+   TV MODE — full-screen rotating display
+   ==================================================================== */
+function isTvMode() {
+  return new URLSearchParams(window.location.search).get('tv') === '1';
+}
+
+const TV_PANEL_DURATION = 10000;  // TWEAK ME — ms per panel
+let tvPanelIndex = 0;
+let tvProgress = 0;
+
+function startTvMode() {
+  document.body.classList.add('tv-mode');
+  document.getElementById('main').innerHTML = '<div class="tv-stage" id="tv-stage"></div>';
+  attachListeners();
+  // First render after data loads
+  setTimeout(renderTv, 500);
+  setInterval(() => {
+    tvProgress += 100;
+    if (tvProgress >= TV_PANEL_DURATION) {
+      tvProgress = 0;
+      tvPanelIndex++;
+      renderTv();
+    }
+    const bar = document.getElementById('tv-progress');
+    if (bar) bar.style.width = (tvProgress / TV_PANEL_DURATION * 100) + '%';
+  }, 100);
+}
+
+function renderTv() {
+  if (!state.loaded) return;
+  const { standings, tripBiggestHog, tripLongestShot, tripBiggestHogPid, tripLongestShotPid } = computeStandings();
+  const arr = Object.values(standings);
+
+  // Build the rotation of panels
+  const panels = [];
+  // Total leaderboard
+  panels.push({ title: 'Total Standings', rows: arr.slice().sort((a,b)=>b.total-a.total), key: 'total', unit: 'PTS' });
+  // Hog kings
+  if (arr.some(s => s.hogs > 0)) panels.push({ title: 'Hog Kings', rows: arr.slice().sort((a,b)=>b.hogs-a.hogs), key: 'hogs', unit: 'HOGS' });
+  // Beer drinkers
+  if (arr.some(s => s.beers > 0)) panels.push({ title: 'Beer Standings', rows: arr.slice().sort((a,b)=>b.beers-a.beers), key: 'beers', unit: 'BEERS' });
+  // Energy drink
+  if (arr.some(s => s.energyDrinks > 0)) panels.push({ title: 'Tweaker Standings', rows: arr.slice().sort((a,b)=>b.energyDrinks-a.energyDrinks), key: 'energyDrinks', unit: 'CANS' });
+  // Records
+  panels.push({ title: 'Trip Records', records: { tripBiggestHog, tripLongestShot, tripBiggestHogPid, tripLongestShotPid } });
+  // Winners (today)
+  const dayId = state.config.currentDay;
+  const w = state.winners?.[dayId] || {};
+  if (w.mrGoon || w.mrLackluster || w.sendIt) {
+    panels.push({ title: `${DAYS.find(d=>d.id===dayId)?.label} Daily Winners`, dayWinners: w });
+  }
+  // Quote
+  if (w.quoteFirst) panels.push({ title: 'Quote of the Day', quote: w.quoteFirst });
+
+  if (panels.length === 0) return;
+
+  const panel = panels[tvPanelIndex % panels.length];
+  const stage = document.getElementById('tv-stage');
+  if (!stage) return;
+
+  let body = '';
+  if (panel.rows) {
+    const top = panel.rows.slice(0, 6); // TWEAK ME — number of rows shown
+    body = top.map((s, i) => {
+      const v = panel.key === 'total' ? s.total : s[panel.key];
+      return `<div class="tv-row rank-${i+1}">
+        <div class="rank">${i+1}</div>
+        <div class="who">${esc(s.nickname)}</div>
+        <div><div class="pts">${v}</div><div class="pts-unit">${panel.unit}</div></div>
+      </div>`;
+    }).join('');
+  } else if (panel.records) {
+    const r = panel.records;
+    body = `
+      <div class="tv-row rank-1">
+        <div class="rank">🐗</div>
+        <div class="who">${r.tripBiggestHogPid ? esc(state.players[r.tripBiggestHogPid]?.nickname) : '— no hog yet —'}</div>
+        <div><div class="pts">${r.tripBiggestHog}</div><div class="pts-unit">LBS · BIGGEST HOG</div></div>
+      </div>
+      <div class="tv-row rank-2">
+        <div class="rank">🎯</div>
+        <div class="who">${r.tripLongestShotPid ? esc(state.players[r.tripLongestShotPid]?.nickname) : '— no shot yet —'}</div>
+        <div><div class="pts">${r.tripLongestShot}</div><div class="pts-unit">YDS · LONGEST SHOT</div></div>
+      </div>
+    `;
+  } else if (panel.dayWinners) {
+    const w = panel.dayWinners;
+    const card = (label, pid, color) => pid ? `
+      <div class="tv-row rank-1" style="border-left-color:${color};">
+        <div class="rank" style="color:${color};">★</div>
+        <div class="who">${esc(state.players[pid]?.nickname || '?')}</div>
+        <div><div class="pts" style="font-size:32px; color:${color};">${label}</div></div>
+      </div>` : '';
+    body = card('Mr. Goon', w.mrGoon, 'var(--amber)') +
+           card('Mr. Lackluster', w.mrLackluster, 'var(--blood)') +
+           card('Send It', w.sendIt, 'var(--orange)');
+  } else if (panel.quote) {
+    body = `
+      <div class="tv-quote">
+        <div class="text">${esc(panel.quote.text)}</div>
+        <div class="author">— ${esc(state.players[panel.quote.playerId]?.nickname || '')}</div>
+      </div>
+    `;
+  }
+
+  stage.innerHTML = `
+    <div class="tv-header">
+      <div>
+        <div class="tv-title">SACK LINDSAY</div>
+        <div class="tv-subtitle">Hawg Hunter Classic 2026</div>
+      </div>
+      <div class="tv-subtitle">${DAYS.find(d=>d.id===state.config.currentDay)?.label || ''} · ${DAYS.find(d=>d.id===state.config.currentDay)?.date || ''}</div>
+    </div>
+    <div class="tv-panel-name">${panel.title}</div>
+    <div class="tv-content">${body}</div>
+    <div class="tv-progress" id="tv-progress"></div>
+  `;
+}
+
+/* ====================================================================
+   INIT
+   ==================================================================== */
+function setupNavListeners() {
+  document.querySelectorAll('nav.tabs button').forEach(btn => {
+    btn.onclick = () => {
+      state.view = btn.dataset.view;
+      // If switching to admin and not unlocked, prompt PIN
+      if (state.view === 'admin' && !state.isAdmin) {
+        state.pinModalOpen = true;
+      }
+      render();
+    };
+  });
+  // Day strip clicks (delegated)
+  document.getElementById('day-strip').onclick = e => {
+    const tab = e.target.closest('.day-tab');
+    if (!tab) return;
+    state.selectedDay = tab.dataset.day;
+    // If admin: push to config so TV mode updates everywhere
+    if (state.isAdmin) {
+      set(ref(db, `${ROOT_PATH}/config/currentDay`), tab.dataset.day);
+    }
+    render();
+  };
+  // Who am I
+  document.getElementById('who-am-i').onclick = openWhoAmI;
+}
+
+if (isTvMode()) {
+  startTvMode();
+} else {
+  setupNavListeners();
+  attachListeners();
+}
+</script>
+
+</body>
+</html>
