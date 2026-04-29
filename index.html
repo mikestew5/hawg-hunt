@@ -475,7 +475,9 @@ main {
 }
 
 .stat-button.beer { border-left-color: var(--amber); }
+.stat-button.shotgun { border-left-color: var(--orange); }
 .stat-button.energy { border-left-color: var(--blood); }
+.stat-button.hottub { border-left-color: var(--rust); }
 .stat-button.miss { border-left-color: var(--olive); }
 
 /* Forms */
@@ -1045,7 +1047,9 @@ const DAYS = [
 const DEFAULT_SCORING = {
   hog: 15,                  // TWEAK ME — points per hog killed
   beer: 1,
+  beerShotgun: 3,
   energyDrink: 1,
+  hotTubMin: 0.2,           // points per minute in the hot tub
   miss: -2,                 // negative = penalty
   firstBlood: 5,            // bonus for first kill of the day
   mrGoon: 20,               // daily best-performance award
@@ -1066,7 +1070,9 @@ const DEFAULT_SCORING = {
 const STAT_DEFS = [
   { id: 'hog',         label: 'HOG',          icon: '🐗', cls: '' },
   { id: 'beer',        label: 'BEER',         icon: '🍺', cls: 'beer' },
+  { id: 'beerShotgun', label: 'SHOTGUN',      icon: '🍻', cls: 'shotgun' },
   { id: 'energyDrink', label: 'ENERGY DRINK', icon: '⚡', cls: 'energy' },
+  { id: 'hotTubMin',   label: 'HOT TUB MIN',  icon: '♨️', cls: 'hottub' },
   { id: 'miss',        label: 'MISS',         icon: '💨', cls: 'miss' }
 ];
 
@@ -1200,7 +1206,7 @@ function computeStandings() {
     standings[pid] = {
       pid, name: p.name, nickname: p.nickname || p.name,
       total: 0,
-      hogs: 0, beers: 0, energyDrinks: 0, misses: 0,
+      hogs: 0, beers: 0, beerShotguns: 0, energyDrinks: 0, hotTubMins: 0, misses: 0,
       biggestHog: 0, longestShot: 0,
       firstBloods: 0,
       mrGoonWins: 0, mrLacklusterWins: 0, sendItWins: 0, mrGoodSportWins: 0,
@@ -1216,7 +1222,9 @@ function computeStandings() {
       const s = standings[pid]; if (!s) return;
       s.hogs += pd.hogs || 0;
       s.beers += pd.beers || 0;
+      s.beerShotguns += pd.beerShotguns || 0;
       s.energyDrinks += pd.energyDrinks || 0;
+      s.hotTubMins += pd.hotTubMins || 0;
       s.misses += pd.misses || 0;
       if ((pd.biggestHog || 0) > s.biggestHog) s.biggestHog = pd.biggestHog;
       if ((pd.longestShot || 0) > s.longestShot) s.longestShot = pd.longestShot;
@@ -1264,7 +1272,9 @@ function computeStandings() {
     let t = 0;
     t += s.hogs * (scoring.hog || 0);
     t += s.beers * (scoring.beer || 0);
+    t += s.beerShotguns * (scoring.beerShotgun || 0);
     t += s.energyDrinks * (scoring.energyDrink || 0);
+    t += s.hotTubMins * (scoring.hotTubMin || 0);
     t += s.misses * (scoring.miss || 0);
     t += s.firstBloods * (scoring.firstBlood || 0);
     t += s.mrGoonWins * (scoring.mrGoon || 0);
@@ -1431,7 +1441,9 @@ function renderLeaderboard() {
     total:        (a,b) => b.total - a.total,
     hogs:         (a,b) => b.hogs - a.hogs,
     beers:        (a,b) => b.beers - a.beers,
+    beerShotguns: (a,b) => b.beerShotguns - a.beerShotguns,
     energyDrinks: (a,b) => b.energyDrinks - a.energyDrinks,
+    hotTubMins:   (a,b) => b.hotTubMins - a.hotTubMins,
     misses:       (a,b) => b.misses - a.misses,
     biggestHog:   (a,b) => b.biggestHog - a.biggestHog,
     longestShot:  (a,b) => b.longestShot - a.longestShot
@@ -1442,13 +1454,15 @@ function renderLeaderboard() {
     total: s => s.total,
     hogs: s => s.hogs,
     beers: s => s.beers,
+    beerShotguns: s => s.beerShotguns,
     energyDrinks: s => s.energyDrinks,
+    hotTubMins: s => s.hotTubMins,
     misses: s => s.misses,
     biggestHog: s => s.biggestHog,
     longestShot: s => s.longestShot
   };
   const labelFn = {
-    total: 'PTS', hogs: 'HOGS', beers: 'BEERS', energyDrinks: 'CANS', misses: 'MISS', biggestHog: 'LBS', longestShot: 'YDS'
+    total: 'PTS', hogs: 'HOGS', beers: 'BEERS', beerShotguns: 'SHOTGUN', energyDrinks: 'CANS', hotTubMins: 'HOT TUB', misses: 'MISS', biggestHog: 'LBS', longestShot: 'YDS'
   };
 
   const m = document.getElementById('main');
@@ -1502,7 +1516,7 @@ function renderLeaderboard() {
 
     <div class="section-label">Standings</div>
     <div class="lb-filters">
-      ${['total','hogs','beers','energyDrinks','misses','biggestHog','longestShot','trends'].map(f =>
+      ${['total','hogs','beers','beerShotguns','energyDrinks','hotTubMins','misses','biggestHog','longestShot','trends'].map(f =>
         `<button data-filter="${f}" class="${state.lbFilter === f ? 'active' : ''}">${f === 'trends' ? 'TRENDS' : labelFn[f]}</button>`
       ).join('')}
     </div>
@@ -1590,13 +1604,13 @@ function renderStatsEntry() {
       `).join('')}
       ${Object.entries(state.config.customStats || {}).map(([id, def]) => state.isAdmin ? `
         <div class="stat-button" style="border-left-color:var(--olive);" data-custom="${id}">
-          <div class="icon">＋</div>
+          <div class="icon">${esc(def.icon || '＋')}</div>
           <div class="label">${esc(def.name)}</div>
           <input type="number" class="admin-stat-input" inputmode="numeric" data-custom-input="${id}" value="${todayStats['custom_' + id] || 0}" min="0" step="1">
         </div>
       ` : `
         <button class="stat-button" style="border-left-color:var(--olive);" data-custom="${id}">
-          <div class="icon">＋</div>
+          <div class="icon">${esc(def.icon || '＋')}</div>
           <div class="label">${esc(def.name)}</div>
           <div class="count">${todayStats['custom_' + id] || 0}</div>
           <div class="delta">${def.points >= 0 ? '+' : ''}${def.points} per</div>
@@ -1674,7 +1688,9 @@ function renderStatsEntry() {
 function pluralKey(id) {
   if (id === 'hog') return 'hogs';
   if (id === 'beer') return 'beers';
+  if (id === 'beerShotgun') return 'beerShotguns';
   if (id === 'energyDrink') return 'energyDrinks';
+  if (id === 'hotTubMin') return 'hotTubMins';
   if (id === 'miss') return 'misses';
   return id;
 }
@@ -2022,7 +2038,7 @@ function renderAdmin() {
       <div class="scoring-grid">
         ${Object.entries(state.config.scoring).map(([k, v]) => `
           <label>${k}</label>
-          <input type="number" data-score="${k}" value="${v}" step="1">
+          <input type="number" data-score="${k}" value="${v}" step="any">
         `).join('')}
       </div>
       <button class="btn full" id="save-scoring">Save Scoring</button>
@@ -2030,14 +2046,16 @@ function renderAdmin() {
 
     <div class="admin-section">
       <h3>＋ Custom Stats</h3>
-      <div class="muted" style="margin-bottom:8px;">Add new stats mid-trip. Each stat needs a name and points-per-add.</div>
+      <div class="muted" style="margin-bottom:8px;">Add new stats mid-trip. Each stat needs an emoji, a name, and points-per-add.</div>
       <div style="display:flex; gap:6px; margin-bottom:10px;">
+        <input type="text" class="text-input" id="custom-icon" placeholder="🎯" maxlength="4" style="width:56px; text-align:center; font-size:18px;">
         <input type="text" class="text-input" id="custom-name" placeholder="Name (e.g., 'Snake spotted')" style="flex:1;">
-        <input type="number" class="text-input" id="custom-pts" placeholder="Pts" value="3" style="width:80px;">
+        <input type="number" class="text-input" id="custom-pts" placeholder="Pts" value="3" step="any" style="width:80px;">
         <button class="btn" id="add-custom">Add</button>
       </div>
       ${Object.entries(state.config.customStats || {}).map(([id, def]) => `
         <div style="display:flex; align-items:center; gap:8px; padding:6px; background:var(--bg-deep); margin-bottom:4px;">
+          <span style="font-size:18px;">${esc(def.icon || '＋')}</span>
           <span style="flex:1;">${esc(def.name)} <span class="muted">(${def.points >= 0 ? '+' : ''}${def.points})</span></span>
           <button class="btn ghost sm" data-del-custom="${id}">×</button>
         </div>
@@ -2112,18 +2130,19 @@ function renderAdmin() {
   document.getElementById('save-scoring').onclick = () => {
     const updates = {};
     document.querySelectorAll('[data-score]').forEach(inp => {
-      updates[inp.dataset.score] = parseInt(inp.value) || 0;
+      updates[inp.dataset.score] = parseFloat(inp.value) || 0;
     });
     set(ref(db, `${ROOT_PATH}/config/scoring`), updates);
     toast('Scoring saved');
   };
 
   document.getElementById('add-custom').onclick = () => {
+    const icon = document.getElementById('custom-icon').value.trim() || '＋';
     const name = document.getElementById('custom-name').value.trim();
-    const pts = parseInt(document.getElementById('custom-pts').value) || 0;
+    const pts = parseFloat(document.getElementById('custom-pts').value) || 0;
     if (!name) return toast('Need a name');
     const newRef = push(ref(db, `${ROOT_PATH}/config/customStats`));
-    set(newRef, { name, points: pts });
+    set(newRef, { icon, name, points: pts });
     toast('Custom stat added');
   };
   document.querySelectorAll('[data-del-custom]').forEach(b => {
@@ -2355,13 +2374,17 @@ function openPlayerBreakdown(pid) {
     // Base stats
     const hogs = ds.hogs || 0;
     const beers = ds.beers || 0;
+    const shotguns = ds.beerShotguns || 0;
     const energy = ds.energyDrinks || 0;
+    const hotTub = ds.hotTubMins || 0;
     const misses = ds.misses || 0;
     const fb = ds.firstBlood ? 1 : 0;
 
     dayPts += hogs * (scoring.hog || 0);
     dayPts += beers * (scoring.beer || 0);
+    dayPts += shotguns * (scoring.beerShotgun || 0);
     dayPts += energy * (scoring.energyDrink || 0);
+    dayPts += hotTub * (scoring.hotTubMin || 0);
     dayPts += misses * (scoring.miss || 0);
     dayPts += fb * (scoring.firstBlood || 0);
 
@@ -2388,11 +2411,11 @@ function openPlayerBreakdown(pid) {
       if (val > 0) {
         const pts = val * (def.points || 0);
         dayPts += pts;
-        customRows += `<div class="bd-stat-row"><span class="bd-label">${esc(def.name)}</span><span class="bd-val">${val} (${pts >= 0 ? '+' : ''}${pts})</span></div>`;
+        customRows += `<div class="bd-stat-row"><span class="bd-label">${esc(def.icon || '＋')} ${esc(def.name)}</span><span class="bd-val">${val} (${pts >= 0 ? '+' : ''}${pts})</span></div>`;
       }
     });
 
-    const hasData = hogs || beers || energy || misses || fb || awardTags || customRows;
+    const hasData = hogs || beers || shotguns || energy || hotTub || misses || fb || awardTags || customRows;
     grandTotal += dayPts;
 
     dayBlocks += `
@@ -2400,7 +2423,9 @@ function openPlayerBreakdown(pid) {
         <div class="bd-day-title">${day.label} — ${day.date}</div>
         <div class="bd-stat-row"><span class="bd-label">Hogs</span><span class="bd-val">${hogs}</span></div>
         <div class="bd-stat-row"><span class="bd-label">Beers</span><span class="bd-val">${beers}</span></div>
+        <div class="bd-stat-row"><span class="bd-label">Shotguns</span><span class="bd-val">${shotguns}</span></div>
         <div class="bd-stat-row"><span class="bd-label">Energy Drinks</span><span class="bd-val">${energy}</span></div>
+        <div class="bd-stat-row"><span class="bd-label">Hot Tub Min</span><span class="bd-val">${hotTub}</span></div>
         <div class="bd-stat-row"><span class="bd-label">Misses</span><span class="bd-val">${misses}</span></div>
         ${ds.biggestHog ? `<div class="bd-stat-row"><span class="bd-label">Biggest Hog</span><span class="bd-val">${ds.biggestHog} lbs</span></div>` : ''}
         ${ds.longestShot ? `<div class="bd-stat-row"><span class="bd-label">Longest Shot</span><span class="bd-val">${ds.longestShot} yds</span></div>` : ''}
@@ -2467,7 +2492,9 @@ function computePlayerDayScores() {
 
       pts += (ds.hogs || 0) * (scoring.hog || 0);
       pts += (ds.beers || 0) * (scoring.beer || 0);
+      pts += (ds.beerShotguns || 0) * (scoring.beerShotgun || 0);
       pts += (ds.energyDrinks || 0) * (scoring.energyDrink || 0);
+      pts += (ds.hotTubMins || 0) * (scoring.hotTubMin || 0);
       pts += (ds.misses || 0) * (scoring.miss || 0);
       pts += (ds.firstBlood ? 1 : 0) * (scoring.firstBlood || 0);
 
@@ -2740,8 +2767,12 @@ function renderTv() {
   if (arr.some(s => s.hogs > 0)) panels.push({ title: 'Hog Kings', rows: arr.slice().sort((a,b)=>b.hogs-a.hogs), key: 'hogs', unit: 'HOGS' });
   // Beer drinkers
   if (arr.some(s => s.beers > 0)) panels.push({ title: 'Beer Standings', rows: arr.slice().sort((a,b)=>b.beers-a.beers), key: 'beers', unit: 'BEERS' });
+  // Shotgunners
+  if (arr.some(s => s.beerShotguns > 0)) panels.push({ title: 'Shotgun Standings', rows: arr.slice().sort((a,b)=>b.beerShotguns-a.beerShotguns), key: 'beerShotguns', unit: 'SHOTGUN' });
   // Energy drink
   if (arr.some(s => s.energyDrinks > 0)) panels.push({ title: 'Tweaker Standings', rows: arr.slice().sort((a,b)=>b.energyDrinks-a.energyDrinks), key: 'energyDrinks', unit: 'CANS' });
+  // Hot tub
+  if (arr.some(s => s.hotTubMins > 0)) panels.push({ title: 'Hot Tub Standings', rows: arr.slice().sort((a,b)=>b.hotTubMins-a.hotTubMins), key: 'hotTubMins', unit: 'MIN' });
   // Records
   panels.push({ title: 'Trip Records', records: { tripBiggestHog, tripLongestShot, tripBiggestHogPid, tripLongestShotPid } });
   // Winners (today)
