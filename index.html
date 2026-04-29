@@ -452,6 +452,26 @@ main {
   letter-spacing: 0.05em;
 }
 
+.admin-stat-input {
+  width: 70px;
+  padding: 4px 8px;
+  margin-top: 4px;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 800;
+  font-size: 22px;
+  color: var(--cream);
+  background: var(--bg-deep);
+  border: 1px solid var(--orange);
+  border-radius: 4px;
+  text-align: center;
+  -moz-appearance: textfield;
+}
+.admin-stat-input::-webkit-outer-spin-button,
+.admin-stat-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
 .stat-button.beer { border-left-color: var(--amber); }
 .stat-button.energy { border-left-color: var(--blood); }
 .stat-button.miss { border-left-color: var(--olive); }
@@ -1447,7 +1467,13 @@ function renderStatsEntry() {
     </div>
 
     <div class="quick-stats">
-      ${STAT_DEFS.map(s => `
+      ${STAT_DEFS.map(s => state.isAdmin ? `
+        <div class="stat-button ${s.cls}" data-stat="${s.id}">
+          <div class="icon">${s.icon}</div>
+          <div class="label">${s.label}</div>
+          <input type="number" class="admin-stat-input" data-stat-input="${s.id}" value="${todayStats[pluralKey(s.id)] || 0}" min="0" step="1">
+        </div>
+      ` : `
         <button class="stat-button ${s.cls}" data-stat="${s.id}">
           <div class="icon">${s.icon}</div>
           <div class="label">${s.label}</div>
@@ -1455,7 +1481,13 @@ function renderStatsEntry() {
           <div class="delta">tap +1 · long-press −1</div>
         </button>
       `).join('')}
-      ${Object.entries(state.config.customStats || {}).map(([id, def]) => `
+      ${Object.entries(state.config.customStats || {}).map(([id, def]) => state.isAdmin ? `
+        <div class="stat-button" style="border-left-color:var(--olive);" data-custom="${id}">
+          <div class="icon">＋</div>
+          <div class="label">${esc(def.name)}</div>
+          <input type="number" class="admin-stat-input" data-custom-input="${id}" value="${todayStats['custom_' + id] || 0}" min="0" step="1">
+        </div>
+      ` : `
         <button class="stat-button" style="border-left-color:var(--olive);" data-custom="${id}">
           <div class="icon">＋</div>
           <div class="label">${esc(def.name)}</div>
@@ -1494,15 +1526,24 @@ function renderStatsEntry() {
     `}
   `;
 
-  // Quick stat tap handlers
-  document.querySelectorAll('.stat-button[data-stat]').forEach(btn => {
-    btn.onclick = () => incrementStat(targetPid, dayId, btn.dataset.stat, 1);
-    btn.oncontextmenu = (e) => { e.preventDefault(); incrementStat(targetPid, dayId, btn.dataset.stat, -1); };
-  });
-  document.querySelectorAll('.stat-button[data-custom]').forEach(btn => {
-    btn.onclick = () => incrementCustomStat(targetPid, dayId, btn.dataset.custom, 1);
-    btn.oncontextmenu = (e) => { e.preventDefault(); incrementCustomStat(targetPid, dayId, btn.dataset.custom, -1); };
-  });
+  // Quick stat handlers — admin gets direct input, others get tap/long-press
+  if (state.isAdmin) {
+    document.querySelectorAll('.admin-stat-input[data-stat-input]').forEach(input => {
+      input.onchange = () => setStatDirect(targetPid, dayId, input.dataset.statInput, parseInt(input.value) || 0);
+    });
+    document.querySelectorAll('.admin-stat-input[data-custom-input]').forEach(input => {
+      input.onchange = () => setCustomStatDirect(targetPid, dayId, input.dataset.customInput, parseInt(input.value) || 0);
+    });
+  } else {
+    document.querySelectorAll('.stat-button[data-stat]').forEach(btn => {
+      btn.onclick = () => incrementStat(targetPid, dayId, btn.dataset.stat, 1);
+      btn.oncontextmenu = (e) => { e.preventDefault(); incrementStat(targetPid, dayId, btn.dataset.stat, -1); };
+    });
+    document.querySelectorAll('.stat-button[data-custom]').forEach(btn => {
+      btn.onclick = () => incrementCustomStat(targetPid, dayId, btn.dataset.custom, 1);
+      btn.oncontextmenu = (e) => { e.preventDefault(); incrementCustomStat(targetPid, dayId, btn.dataset.custom, -1); };
+    });
+  }
 
   document.getElementById('save-hog-specifics').onclick = () => saveHogSpecifics(targetPid, dayId);
 
@@ -1544,6 +1585,21 @@ async function incrementCustomStat(pid, dayId, statId, delta) {
   toast(`${state.config.customStats[statId]?.name || 'Stat'}: ${next}`);
 }
 
+async function setStatDirect(pid, dayId, statId, value) {
+  const key = pluralKey(statId);
+  const path = `${ROOT_PATH}/rawStats/${dayId}/${pid}/${key}`;
+  const val = Math.max(0, value);
+  await set(ref(db, path), val);
+  toast(`${statId.toUpperCase()}: ${val}`);
+}
+
+async function setCustomStatDirect(pid, dayId, statId, value) {
+  const path = `${ROOT_PATH}/rawStats/${dayId}/${pid}/custom_${statId}`;
+  const val = Math.max(0, value);
+  await set(ref(db, path), val);
+  toast(`${state.config.customStats[statId]?.name || 'Stat'}: ${val}`);
+}
+
 async function saveHogSpecifics(pid, dayId) {
   const big = parseInt(document.getElementById('biggest-hog').value) || 0;
   const lng = parseInt(document.getElementById('longest-shot').value) || 0;
@@ -1560,7 +1616,7 @@ function renderAdminQuickOverride() {
   return `
     <div class="admin-section">
       <h3>⚙ Admin: Override Counts</h3>
-      <div class="muted" style="margin-bottom:8px;">Right-click (or long-press) any quick-stat button to <em>subtract</em> 1.</div>
+      <div class="muted" style="margin-bottom:8px;">Type directly into any stat field above to set the exact value.</div>
     </div>
   `;
 }
