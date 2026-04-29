@@ -408,6 +408,8 @@ main {
 .winner-card.lackluster .w-name { color: var(--blood); }
 .winner-card.sendit { border-left: 3px solid var(--orange); }
 .winner-card.sendit .w-name { color: var(--orange); }
+.winner-card.goodsport { border-left: 3px solid var(--olive); }
+.winner-card.goodsport .w-name { color: var(--olive); }
 
 /* ============ STATS ENTRY ============ */
 .quick-stats {
@@ -874,6 +876,88 @@ body.tv-mode main {
 @keyframes toastIn { from { transform: translate(-50%, 30px); opacity: 0; } }
 @keyframes toastOut { to { transform: translate(-50%, 30px); opacity: 0; } }
 
+/* ============ BREAKDOWN MODAL ============ */
+.breakdown-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.88);
+  z-index: 200;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 20px;
+}
+.breakdown-inner {
+  background: var(--bg-card);
+  border: 1px solid var(--orange);
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 20px;
+}
+.breakdown-inner h2 {
+  font-family: 'Rye', serif;
+  font-size: 20px;
+  color: var(--orange);
+  margin-bottom: 4px;
+}
+.breakdown-inner .bd-sub {
+  font-size: 11px;
+  color: var(--dim);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+.bd-day-block {
+  margin-bottom: 14px;
+  background: var(--bg-deep);
+  padding: 10px 12px;
+  border-left: 3px solid var(--rust);
+}
+.bd-day-title {
+  font-family: 'Stardos Stencil', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  color: var(--amber);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.bd-stat-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+.bd-stat-row .bd-label { color: var(--dim); }
+.bd-stat-row .bd-val { color: var(--cream); font-weight: 700; }
+.bd-award-tag {
+  display: inline-block;
+  padding: 2px 7px;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-family: 'Stardos Stencil', sans-serif;
+  margin: 2px;
+}
+.bd-award-tag.pos { background: rgba(107,122,63,0.3); color: var(--olive); border: 1px solid var(--olive); }
+.bd-award-tag.neg { background: rgba(139,26,26,0.2); color: var(--blood); border: 1px solid var(--blood); }
+.bd-total-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  padding: 8px 0;
+  font-weight: 700;
+  color: var(--orange);
+  border-top: 2px solid var(--rust);
+  margin-top: 6px;
+}
+.bd-trend-canvas {
+  width: 100%;
+  height: 160px;
+  margin-top: 12px;
+  background: var(--bg-deep);
+  border: 1px solid var(--hairline);
+}
+
 /* Smaller mobile */
 @media (max-width: 420px) {
   .title-strip h1 { font-size: 16px; }
@@ -967,6 +1051,7 @@ const DEFAULT_SCORING = {
   mrGoon: 20,               // daily best-performance award
   mrLackluster: -10,        // daily worst-performance award (negative)
   sendIt: 15,               // daily boldest move award
+  mrGoodSport: 15,          // daily good attitude award
   biggestHogBonus: 50,      // trip-long bonus for record holder
   longestShotBonus: 30,     // trip-long bonus for record holder
   quoteFirst: 5,
@@ -991,7 +1076,8 @@ const ADMIN_PIN = '3742';   // TWEAK ME — admin override PIN
 const SINGLE_VOTE_CATS = [
   { id: 'mrGoon',       title: 'Mr. Goon',       desc: 'Best performance of the day.', pos: true },
   { id: 'mrLackluster', title: 'Mr. Lackluster', desc: 'Worst performance of the day. Vote for yourself if you earned it.', pos: false },
-  { id: 'sendIt',       title: 'Send It',        desc: 'Boldest, dumbest, or most committed move.', pos: true }
+  { id: 'sendIt',       title: 'Send It',        desc: 'Boldest, dumbest, or most committed move.', pos: true },
+  { id: 'mrGoodSport',  title: 'Mr. Good Sport', desc: 'Best attitude, team player, good vibes.', pos: true }
 ];
 
 /* ====================================================================
@@ -1117,7 +1203,7 @@ function computeStandings() {
       hogs: 0, beers: 0, energyDrinks: 0, misses: 0,
       biggestHog: 0, longestShot: 0,
       firstBloods: 0,
-      mrGoonWins: 0, mrLacklusterWins: 0, sendItWins: 0,
+      mrGoonWins: 0, mrLacklusterWins: 0, sendItWins: 0, mrGoodSportWins: 0,
       quoteFirsts: 0, quoteSeconds: 0, quoteThirds: 0,
       photoFirsts: 0, photoSeconds: 0, photoThirds: 0,
       customCounts: {}  // statId -> count
@@ -1151,6 +1237,7 @@ function computeStandings() {
     if (w.mrGoon && standings[w.mrGoon]) standings[w.mrGoon].mrGoonWins += 1;
     if (w.mrLackluster && standings[w.mrLackluster]) standings[w.mrLackluster].mrLacklusterWins += 1;
     if (w.sendIt && standings[w.sendIt]) standings[w.sendIt].sendItWins += 1;
+    if (w.mrGoodSport && standings[w.mrGoodSport]) standings[w.mrGoodSport].mrGoodSportWins += 1;
     // Quote/photo winners — each rank stored as { submissionId, playerId, text }
     ['quoteFirst','quoteSecond','quoteThird','photoFirst','photoSecond','photoThird'].forEach(k => {
       const obj = w[k]; if (!obj || !obj.playerId) return;
@@ -1183,6 +1270,7 @@ function computeStandings() {
     t += s.mrGoonWins * (scoring.mrGoon || 0);
     t += s.mrLacklusterWins * (scoring.mrLackluster || 0);
     t += s.sendItWins * (scoring.sendIt || 0);
+    t += s.mrGoodSportWins * (scoring.mrGoodSport || 0);
     t += s.quoteFirsts * (scoring.quoteFirst || 0);
     t += s.quoteSeconds * (scoring.quoteSecond || 0);
     t += s.quoteThirds * (scoring.quoteThird || 0);
@@ -1386,7 +1474,7 @@ function renderLeaderboard() {
       </div>
     </div>
 
-    ${(todayWinners.mrGoon || todayWinners.mrLackluster || todayWinners.sendIt) ? `
+    ${(todayWinners.mrGoon || todayWinners.mrLackluster || todayWinners.sendIt || todayWinners.mrGoodSport) ? `
       <div class="section-label amber">${dayLabel} Winners</div>
       <div class="winners-grid">
         ${todayWinners.mrGoon ? `
@@ -1404,18 +1492,27 @@ function renderLeaderboard() {
             <div><div class="w-title">Send It</div><div class="w-name">${esc(state.players[todayWinners.sendIt]?.nickname || '?')}</div></div>
             <div style="font-family:'Rye',serif; color:var(--orange); font-size:24px;">⚡</div>
           </div>` : ''}
+        ${todayWinners.mrGoodSport ? `
+          <div class="winner-card goodsport">
+            <div><div class="w-title">Mr. Good Sport</div><div class="w-name">${esc(state.players[todayWinners.mrGoodSport]?.nickname || '?')}</div></div>
+            <div style="font-family:'Rye',serif; color:var(--olive); font-size:24px;">♥</div>
+          </div>` : ''}
       </div>
     ` : ''}
 
     <div class="section-label">Standings</div>
     <div class="lb-filters">
-      ${['total','hogs','beers','energyDrinks','misses','biggestHog','longestShot'].map(f =>
-        `<button data-filter="${f}" class="${state.lbFilter === f ? 'active' : ''}">${labelFn[f]}</button>`
+      ${['total','hogs','beers','energyDrinks','misses','biggestHog','longestShot','trends'].map(f =>
+        `<button data-filter="${f}" class="${state.lbFilter === f ? 'active' : ''}">${f === 'trends' ? 'TRENDS' : labelFn[f]}</button>`
       ).join('')}
     </div>
+    ${state.lbFilter === 'trends' ? `
+      <canvas id="trend-canvas" style="width:100%; height:320px; background:var(--bg-card); border:1px solid var(--hairline);"></canvas>
+      <div id="trend-legend" style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; justify-content:center;"></div>
+    ` : `
     <div>
       ${arr.map((s, i) => `
-        <div class="lb-row rank-${i+1}">
+        <div class="lb-row rank-${i+1}" data-pid="${s.pid}" style="cursor:pointer;">
           <div class="lb-rank">${i+1}</div>
           <div class="lb-name">
             <div class="nick">${esc(s.nickname)}</div>
@@ -1428,6 +1525,7 @@ function renderLeaderboard() {
         </div>
       `).join('')}
     </div>
+    `}
 
     <div class="spacer"></div>
     <div class="muted" style="text-align:center;">
@@ -1439,6 +1537,15 @@ function renderLeaderboard() {
   document.querySelectorAll('.lb-filters button').forEach(b => {
     b.onclick = () => { state.lbFilter = b.dataset.filter; render(); };
   });
+  // Row click → breakdown modal
+  document.querySelectorAll('.lb-row[data-pid]').forEach(row => {
+    row.onclick = () => openPlayerBreakdown(row.dataset.pid);
+  });
+  // Trend chart
+  if (state.lbFilter === 'trends') {
+    const canvas = document.getElementById('trend-canvas');
+    if (canvas) drawTrendChart(canvas);
+  }
 }
 
 /* ====================================================================
@@ -1734,6 +1841,7 @@ function renderVoting() {
     mrGoon:       state.votes?.[dayId]?.mrGoon?.[state.thisPlayerId] || null,
     mrLackluster: state.votes?.[dayId]?.mrLackluster?.[state.thisPlayerId] || null,
     sendIt:       state.votes?.[dayId]?.sendIt?.[state.thisPlayerId] || null,
+    mrGoodSport:  state.votes?.[dayId]?.mrGoodSport?.[state.thisPlayerId] || null,
     quotes:       state.votes?.[dayId]?.quotes?.[state.thisPlayerId] || {},
     photos:       state.votes?.[dayId]?.photos?.[state.thisPlayerId] || {}
   };
@@ -2184,13 +2292,19 @@ function openWhoAmI() {
     <div class="pin-modal-inner" style="max-width:360px;">
       <h2>Who Are You?</h2>
       <p>Pick yourself. We'll save it on this device.</p>
-      ${players.length === 0 ? '<div class="empty-state">No players yet.</div>' :
+      ${players.length === 0 ? '<div class="empty-state">No players yet — add yourself below.</div>' :
         players.map(([pid, p]) => `
           <button class="btn ghost full" data-pid="${pid}" style="margin-bottom:6px; text-align:left;">
             ${esc(p.nickname || p.name)}${p.nickname && p.nickname !== p.name ? ` <span class="muted">(${esc(p.name)})</span>` : ''}
           </button>
         `).join('')
       }
+      <div style="border-top:1px solid var(--hairline); margin-top:10px; padding-top:12px;">
+        <div style="font-family:'Stardos Stencil',sans-serif; font-size:10px; letter-spacing:0.15em; color:var(--dim); text-transform:uppercase; margin-bottom:8px;">Not on the list?</div>
+        <input type="text" class="text-input" id="wai-name" placeholder="Real name" maxlength="30" autocomplete="off" style="margin-bottom:6px;">
+        <input type="text" class="text-input" id="wai-nick" placeholder="Nickname" maxlength="20" autocomplete="off" style="margin-bottom:8px;">
+        <button class="btn full" id="wai-add">Add Hunter</button>
+      </div>
       <button class="btn ghost full" id="who-cancel" style="margin-top:6px;">Cancel</button>
     </div>
   `;
@@ -2204,7 +2318,367 @@ function openWhoAmI() {
       render();
     };
   });
+  document.getElementById('wai-add').onclick = async () => {
+    const name = document.getElementById('wai-name').value.trim();
+    const nick = document.getElementById('wai-nick').value.trim();
+    if (!name) return toast('Need a name');
+    const newRef = push(ref(db, ROOT_PATH + '/players'));
+    await set(newRef, { name, nickname: nick || name, addedAt: Date.now() });
+    state.thisPlayerId = newRef.key;
+    localStorage.setItem('sl_thisPlayerId', newRef.key);
+    overlay.remove();
+    toast('Welcome, ' + (nick || name) + '!');
+    render();
+  };
   document.getElementById('who-cancel').onclick = () => overlay.remove();
+}
+
+/* ====================================================================
+   PLAYER BREAKDOWN MODAL
+   ==================================================================== */
+function openPlayerBreakdown(pid) {
+  const p = state.players[pid];
+  if (!p) return;
+  const { scoring, customStats } = state.config;
+  const overlay = document.createElement('div');
+  overlay.className = 'breakdown-overlay';
+
+  // Compute per-day breakdown
+  let dayBlocks = '';
+  let grandTotal = 0;
+
+  DAYS.forEach(day => {
+    const ds = state.rawStats?.[day.id]?.[pid] || {};
+    const w = state.winners?.[day.id] || {};
+    let dayPts = 0;
+
+    // Base stats
+    const hogs = ds.hogs || 0;
+    const beers = ds.beers || 0;
+    const energy = ds.energyDrinks || 0;
+    const misses = ds.misses || 0;
+    const fb = ds.firstBlood ? 1 : 0;
+
+    dayPts += hogs * (scoring.hog || 0);
+    dayPts += beers * (scoring.beer || 0);
+    dayPts += energy * (scoring.energyDrink || 0);
+    dayPts += misses * (scoring.miss || 0);
+    dayPts += fb * (scoring.firstBlood || 0);
+
+    // Awards this day
+    let awardTags = '';
+    if (w.mrGoon === pid) { dayPts += scoring.mrGoon || 0; awardTags += '<span class="bd-award-tag pos">Mr. Goon</span>'; }
+    if (w.mrLackluster === pid) { dayPts += scoring.mrLackluster || 0; awardTags += '<span class="bd-award-tag neg">Mr. Lackluster</span>'; }
+    if (w.sendIt === pid) { dayPts += scoring.sendIt || 0; awardTags += '<span class="bd-award-tag pos">Send It</span>'; }
+    if (w.mrGoodSport === pid) { dayPts += scoring.mrGoodSport || 0; awardTags += '<span class="bd-award-tag pos">Good Sport</span>'; }
+
+    // Quote/photo wins
+    ['quoteFirst','quoteSecond','quoteThird','photoFirst','photoSecond','photoThird'].forEach(k => {
+      const obj = w[k];
+      if (obj && obj.playerId === pid) {
+        dayPts += scoring[k] || 0;
+        awardTags += '<span class="bd-award-tag pos">' + k.replace(/([A-Z])/g, ' $1').trim() + '</span>';
+      }
+    });
+
+    // Custom stats
+    let customRows = '';
+    Object.entries(customStats || {}).forEach(([id, def]) => {
+      const val = ds['custom_' + id] || 0;
+      if (val > 0) {
+        const pts = val * (def.points || 0);
+        dayPts += pts;
+        customRows += `<div class="bd-stat-row"><span class="bd-label">${esc(def.name)}</span><span class="bd-val">${val} (${pts >= 0 ? '+' : ''}${pts})</span></div>`;
+      }
+    });
+
+    const hasData = hogs || beers || energy || misses || fb || awardTags || customRows;
+    grandTotal += dayPts;
+
+    dayBlocks += `
+      <div class="bd-day-block" ${!hasData ? 'style="opacity:0.5;"' : ''}>
+        <div class="bd-day-title">${day.label} — ${day.date}</div>
+        <div class="bd-stat-row"><span class="bd-label">Hogs</span><span class="bd-val">${hogs}</span></div>
+        <div class="bd-stat-row"><span class="bd-label">Beers</span><span class="bd-val">${beers}</span></div>
+        <div class="bd-stat-row"><span class="bd-label">Energy Drinks</span><span class="bd-val">${energy}</span></div>
+        <div class="bd-stat-row"><span class="bd-label">Misses</span><span class="bd-val">${misses}</span></div>
+        ${ds.biggestHog ? `<div class="bd-stat-row"><span class="bd-label">Biggest Hog</span><span class="bd-val">${ds.biggestHog} lbs</span></div>` : ''}
+        ${ds.longestShot ? `<div class="bd-stat-row"><span class="bd-label">Longest Shot</span><span class="bd-val">${ds.longestShot} yds</span></div>` : ''}
+        ${fb ? `<div class="bd-stat-row"><span class="bd-label">First Blood</span><span class="bd-val">Yes</span></div>` : ''}
+        ${customRows}
+        ${awardTags ? `<div style="margin-top:6px;">${awardTags}</div>` : ''}
+        <div class="bd-total-row"><span>Day Total</span><span>${dayPts >= 0 ? '+' : ''}${dayPts}</span></div>
+      </div>
+    `;
+  });
+
+  // Record bonuses (trip-wide)
+  const { tripBiggestHogPid, tripLongestShotPid } = computeStandings();
+  let bonusHtml = '';
+  if (tripBiggestHogPid === pid) { grandTotal += scoring.biggestHogBonus || 0; bonusHtml += `<div class="bd-stat-row"><span class="bd-label">Biggest Hog Bonus</span><span class="bd-val" style="color:var(--orange);">+${scoring.biggestHogBonus}</span></div>`; }
+  if (tripLongestShotPid === pid) { grandTotal += scoring.longestShotBonus || 0; bonusHtml += `<div class="bd-stat-row"><span class="bd-label">Longest Shot Bonus</span><span class="bd-val" style="color:var(--orange);">+${scoring.longestShotBonus}</span></div>`; }
+
+  overlay.innerHTML = `
+    <div class="breakdown-inner">
+      <h2>${esc(p.nickname || p.name)}</h2>
+      <div class="bd-sub">${p.nickname !== p.name ? esc(p.name) + ' — ' : ''}Full Score Breakdown</div>
+      ${dayBlocks}
+      ${bonusHtml ? `
+        <div class="bd-day-block" style="border-left-color:var(--orange);">
+          <div class="bd-day-title">Trip Bonuses</div>
+          ${bonusHtml}
+        </div>
+      ` : ''}
+      <div style="background:var(--bg-deep); padding:12px; border-left:3px solid var(--orange); margin-bottom:14px;">
+        <div class="bd-total-row" style="font-size:18px; border:none; margin:0; padding:0;">
+          <span>Grand Total</span><span>${grandTotal}</span>
+        </div>
+      </div>
+      <canvas id="bd-trend-canvas" class="bd-trend-canvas"></canvas>
+      <button class="btn ghost full" id="bd-close" style="margin-top:14px;">Close</button>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+
+  // Draw mini trend for this player
+  const miniCanvas = document.getElementById('bd-trend-canvas');
+  if (miniCanvas) drawMiniTrend(miniCanvas, pid);
+
+  document.getElementById('bd-close').onclick = () => overlay.remove();
+  overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+}
+
+/* ====================================================================
+   TREND CHART — cumulative score across days
+   ==================================================================== */
+const TREND_COLORS = ['#E85D2F','#D4A53A','#6B7A3F','#F4E8D0','#8B1A1A','#6E3A1F','#4A90D9','#C77DFF'];
+
+function computePlayerDayScores() {
+  const { scoring, customStats } = state.config;
+  const players = state.players || {};
+  const result = {}; // { pid: [dayScore0, dayScore1, ...] }
+
+  Object.keys(players).forEach(pid => {
+    result[pid] = [];
+    DAYS.forEach(day => {
+      const ds = state.rawStats?.[day.id]?.[pid] || {};
+      const w = state.winners?.[day.id] || {};
+      let pts = 0;
+
+      pts += (ds.hogs || 0) * (scoring.hog || 0);
+      pts += (ds.beers || 0) * (scoring.beer || 0);
+      pts += (ds.energyDrinks || 0) * (scoring.energyDrink || 0);
+      pts += (ds.misses || 0) * (scoring.miss || 0);
+      pts += (ds.firstBlood ? 1 : 0) * (scoring.firstBlood || 0);
+
+      if (w.mrGoon === pid) pts += scoring.mrGoon || 0;
+      if (w.mrLackluster === pid) pts += scoring.mrLackluster || 0;
+      if (w.sendIt === pid) pts += scoring.sendIt || 0;
+      if (w.mrGoodSport === pid) pts += scoring.mrGoodSport || 0;
+
+      ['quoteFirst','quoteSecond','quoteThird','photoFirst','photoSecond','photoThird'].forEach(k => {
+        const obj = w[k];
+        if (obj && obj.playerId === pid) pts += scoring[k] || 0;
+      });
+
+      Object.entries(customStats || {}).forEach(([id, def]) => {
+        pts += (ds['custom_' + id] || 0) * (def.points || 0);
+      });
+
+      result[pid].push(pts);
+    });
+  });
+  return result;
+}
+
+function drawTrendChart(canvas) {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  const W = rect.width, H = rect.height;
+
+  const playerScores = computePlayerDayScores();
+  const players = Object.keys(state.players);
+  if (players.length === 0) return;
+
+  // Cumulative scores
+  const cumulative = {};
+  let maxVal = 0;
+  let minVal = 0;
+  players.forEach(pid => {
+    cumulative[pid] = [];
+    let running = 0;
+    playerScores[pid].forEach(dayPts => {
+      running += dayPts;
+      cumulative[pid].push(running);
+      if (running > maxVal) maxVal = running;
+      if (running < minVal) minVal = running;
+    });
+  });
+
+  // Padding
+  const padL = 45, padR = 20, padT = 20, padB = 35;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  // Range
+  const range = Math.max(maxVal - minVal, 10);
+  const yMin = minVal - range * 0.05;
+  const yMax = maxVal + range * 0.05;
+
+  const toX = (i) => padL + (i / (DAYS.length - 1)) * plotW;
+  const toY = (v) => padT + (1 - (v - yMin) / (yMax - yMin)) * plotH;
+
+  // Background
+  ctx.fillStyle = '#1f1812';
+  ctx.fillRect(0, 0, W, H);
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(244,232,208,0.1)';
+  ctx.lineWidth = 1;
+  const steps = 5;
+  for (let i = 0; i <= steps; i++) {
+    const v = yMin + (yMax - yMin) * (i / steps);
+    const y = toY(v);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.fillStyle = 'rgba(244,232,208,0.5)';
+    ctx.font = '10px JetBrains Mono';
+    ctx.textAlign = 'right';
+    ctx.fillText(Math.round(v), padL - 6, y + 4);
+  }
+
+  // Day labels
+  ctx.fillStyle = 'rgba(244,232,208,0.7)';
+  ctx.font = '11px Stardos Stencil';
+  ctx.textAlign = 'center';
+  DAYS.forEach((d, i) => {
+    const x = toX(i);
+    ctx.fillText(d.label, x, H - 8);
+    ctx.strokeStyle = 'rgba(244,232,208,0.06)';
+    ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+  });
+
+  // Lines
+  players.forEach((pid, idx) => {
+    const color = TREND_COLORS[idx % TREND_COLORS.length];
+    const data = cumulative[pid];
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    data.forEach((v, i) => {
+      const x = toX(i), y = toY(v);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    // Dots
+    ctx.fillStyle = color;
+    data.forEach((v, i) => {
+      const x = toX(i), y = toY(v);
+      ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // Score label at last point
+    const lastV = data[data.length - 1];
+    ctx.fillStyle = color;
+    ctx.font = 'bold 10px JetBrains Mono';
+    ctx.textAlign = 'left';
+    ctx.fillText(lastV, toX(DAYS.length - 1) + 6, toY(lastV) + 3);
+  });
+
+  // Legend
+  const legend = document.getElementById('trend-legend');
+  if (legend) {
+    legend.innerHTML = players.map((pid, idx) => {
+      const color = TREND_COLORS[idx % TREND_COLORS.length];
+      const nick = state.players[pid]?.nickname || '?';
+      return `<div style="display:flex; align-items:center; gap:5px; font-size:11px;">
+        <div style="width:12px; height:12px; background:${color}; border-radius:2px;"></div>
+        <span style="color:var(--cream);">${esc(nick)}</span>
+      </div>`;
+    }).join('');
+  }
+}
+
+function drawMiniTrend(canvas, highlightPid) {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  const W = rect.width, H = rect.height;
+
+  const playerScores = computePlayerDayScores();
+  const players = Object.keys(state.players);
+  if (players.length === 0) return;
+
+  const cumulative = {};
+  let maxVal = 0, minVal = 0;
+  players.forEach(pid => {
+    cumulative[pid] = [];
+    let running = 0;
+    playerScores[pid].forEach(dayPts => {
+      running += dayPts;
+      cumulative[pid].push(running);
+      if (running > maxVal) maxVal = running;
+      if (running < minVal) minVal = running;
+    });
+  });
+
+  const padL = 35, padR = 10, padT = 10, padB = 25;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const range = Math.max(maxVal - minVal, 10);
+  const yMin = minVal - range * 0.05;
+  const yMax = maxVal + range * 0.05;
+
+  const toX = (i) => padL + (i / (DAYS.length - 1)) * plotW;
+  const toY = (v) => padT + (1 - (v - yMin) / (yMax - yMin)) * plotH;
+
+  ctx.fillStyle = '#1f1812';
+  ctx.fillRect(0, 0, W, H);
+
+  // Day labels
+  ctx.fillStyle = 'rgba(244,232,208,0.5)';
+  ctx.font = '9px Stardos Stencil';
+  ctx.textAlign = 'center';
+  DAYS.forEach((d, i) => ctx.fillText(d.label, toX(i), H - 5));
+
+  // Dim lines for other players
+  players.forEach((pid, idx) => {
+    if (pid === highlightPid) return;
+    const data = cumulative[pid];
+    ctx.strokeStyle = 'rgba(244,232,208,0.12)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    data.forEach((v, i) => { const x = toX(i), y = toY(v); i === 0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y); });
+    ctx.stroke();
+  });
+
+  // Highlight line
+  const hIdx = players.indexOf(highlightPid);
+  const hColor = TREND_COLORS[hIdx >= 0 ? hIdx % TREND_COLORS.length : 0];
+  const hData = cumulative[highlightPid] || [];
+  ctx.strokeStyle = hColor;
+  ctx.lineWidth = 3;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  hData.forEach((v, i) => { const x = toX(i), y = toY(v); i === 0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y); });
+  ctx.stroke();
+  ctx.fillStyle = hColor;
+  hData.forEach((v, i) => {
+    ctx.beginPath(); ctx.arc(toX(i), toY(v), 4, 0, Math.PI * 2); ctx.fill();
+    // Score labels on dots
+    ctx.font = 'bold 9px JetBrains Mono';
+    ctx.textAlign = 'center';
+    ctx.fillText(v, toX(i), toY(v) - 8);
+  });
 }
 
 /* ====================================================================
@@ -2273,7 +2747,7 @@ function renderTv() {
   // Winners (today)
   const dayId = state.config.currentDay;
   const w = state.winners?.[dayId] || {};
-  if (w.mrGoon || w.mrLackluster || w.sendIt) {
+  if (w.mrGoon || w.mrLackluster || w.sendIt || w.mrGoodSport) {
     panels.push({ title: `${DAYS.find(d=>d.id===dayId)?.label} Daily Winners`, dayWinners: w });
   }
   // Quote
@@ -2320,7 +2794,8 @@ function renderTv() {
       </div>` : '';
     body = card('Mr. Goon', w.mrGoon, 'var(--amber)') +
            card('Mr. Lackluster', w.mrLackluster, 'var(--blood)') +
-           card('Send It', w.sendIt, 'var(--orange)');
+           card('Send It', w.sendIt, 'var(--orange)') +
+           card('Mr. Good Sport', w.mrGoodSport, 'var(--olive)');
   } else if (panel.quote) {
     body = `
       <div class="tv-quote">
