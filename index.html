@@ -403,6 +403,13 @@ main {
   color: var(--amber);
   margin-top: 2px;
 }
+.winner-card .w-real {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--dim);
+  margin-top: 1px;
+  letter-spacing: 0.04em;
+}
 .winner-card.goon { border-left: 3px solid var(--amber); }
 .winner-card.lackluster { border-left: 3px solid var(--blood); }
 .winner-card.lackluster .w-name { color: var(--blood); }
@@ -479,6 +486,60 @@ main {
 .stat-button.energy { border-left-color: var(--blood); }
 .stat-button.hottub { border-left-color: var(--rust); }
 .stat-button.miss { border-left-color: var(--olive); }
+
+/* Editable stat rows (replaces tap/long-press) */
+.stat-rows { margin-bottom: 18px; }
+.stat-row {
+  display: grid;
+  grid-template-columns: 32px 1fr 90px 56px;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--hairline);
+  border-left: 3px solid var(--orange);
+  margin-bottom: 6px;
+}
+.stat-row.beer    { border-left-color: var(--amber); }
+.stat-row.shotgun { border-left-color: var(--orange); }
+.stat-row.energy  { border-left-color: var(--blood); }
+.stat-row.hottub  { border-left-color: var(--rust); }
+.stat-row.miss    { border-left-color: var(--olive); }
+.stat-row.fish    { border-left-color: var(--olive); }
+.stat-row.custom  { border-left-color: var(--olive); }
+.stat-row-icon { font-size: 20px; text-align: center; }
+.stat-row-label {
+  font-family: 'Stardos Stencil', sans-serif;
+  font-size: 12px; letter-spacing: 0.12em;
+  color: var(--dim); text-transform: uppercase;
+}
+.stat-row-input {
+  background: var(--bg-deep);
+  border: 1px solid var(--hairline);
+  color: var(--cream);
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 800; font-size: 18px;
+  text-align: center;
+  padding: 8px 6px;
+  width: 100%;
+  -moz-appearance: textfield;
+}
+.stat-row-input::-webkit-outer-spin-button,
+.stat-row-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.stat-row-input:focus { outline: none; border-color: var(--orange); }
+.stat-row-input:disabled { opacity: 0.4; cursor: not-allowed; }
+.stat-row-plus {
+  background: var(--orange);
+  color: var(--bg-deep);
+  border: none;
+  font-family: 'Stardos Stencil', sans-serif;
+  font-size: 12px; letter-spacing: 0.1em;
+  padding: 9px 0;
+  cursor: pointer;
+  font-weight: 700;
+}
+.stat-row-plus:active { background: var(--amber); }
+.stat-row-plus:disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* Forms */
 .form-block {
@@ -1004,7 +1065,7 @@ body.tv-mode main {
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
 import {
-  getDatabase, ref, onValue, set, update, push, remove, get, child
+  getDatabase, ref, onValue, set, update, push, remove, get, child, increment
 } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js";
 
 /* ====================================================================
@@ -1046,6 +1107,7 @@ const DAYS = [
 // changes are stored in Firebase — these are only the seed values.
 const DEFAULT_SCORING = {
   hog: 15,                  // TWEAK ME — points per hog killed
+  fish: 2,                  // points per fish caught
   beer: 1,
   beerShotgun: 3,
   energyDrink: 1,
@@ -1069,6 +1131,7 @@ const DEFAULT_SCORING = {
 // Built-in stats. Order = order they show in the quick-add grid.
 const STAT_DEFS = [
   { id: 'hog',         label: 'HOG',          icon: '🐗', cls: '' },
+  { id: 'fish',        label: 'FISH',         icon: '🐟', cls: 'fish' },
   { id: 'beer',        label: 'BEER',         icon: '🍺', cls: 'beer' },
   { id: 'beerShotgun', label: 'SHOTGUN',      icon: '🍻', cls: 'shotgun' },
   { id: 'energyDrink', label: 'ENERGY DRINK', icon: '⚡', cls: 'energy' },
@@ -1105,6 +1168,7 @@ const state = {
     scoring: { ...DEFAULT_SCORING },
     customStats: {},
     votingOpen: {},
+    dayConfig: {},        // { dayId: { excluded: bool, locked: bool } }
     currentDay: 'wed'
   },
 
@@ -1153,6 +1217,7 @@ function attachListeners() {
           scoring:     { ...DEFAULT_SCORING, ...(v.scoring || {}) },
           customStats: v.customStats || {},
           votingOpen:  v.votingOpen  || {},
+          dayConfig:   v.dayConfig   || {},
           currentDay:  v.currentDay  || pickDefaultDay()
         };
       } else {
@@ -1174,6 +1239,7 @@ function attachListeners() {
         scoring: DEFAULT_SCORING,
         customStats: {},
         votingOpen: {},
+        dayConfig: {},
         currentDay: pickDefaultDay()
       });
     }
@@ -1206,7 +1272,7 @@ function computeStandings() {
     standings[pid] = {
       pid, name: p.name, nickname: p.nickname || p.name,
       total: 0,
-      hogs: 0, beers: 0, beerShotguns: 0, energyDrinks: 0, hotTubMins: 0, misses: 0,
+      hogs: 0, fishes: 0, beers: 0, beerShotguns: 0, energyDrinks: 0, hotTubMins: 0, misses: 0,
       biggestHog: 0, longestShot: 0,
       firstBloods: 0,
       mrGoonWins: 0, mrLacklusterWins: 0, sendItWins: 0, mrGoodSportWins: 0,
@@ -1218,9 +1284,11 @@ function computeStandings() {
 
   // Walk every day's raw data
   Object.entries(state.rawStats || {}).forEach(([dayId, dayData]) => {
+    if (state.config.dayConfig?.[dayId]?.excluded) return;  // skip excluded days
     Object.entries(dayData || {}).forEach(([pid, pd]) => {
       const s = standings[pid]; if (!s) return;
       s.hogs += pd.hogs || 0;
+      s.fishes += pd.fishes || 0;
       s.beers += pd.beers || 0;
       s.beerShotguns += pd.beerShotguns || 0;
       s.energyDrinks += pd.energyDrinks || 0;
@@ -1242,6 +1310,7 @@ function computeStandings() {
 
   // Walk daily winners
   Object.entries(state.winners || {}).forEach(([dayId, w]) => {
+    if (state.config.dayConfig?.[dayId]?.excluded) return;  // skip excluded days
     if (w.mrGoon && standings[w.mrGoon]) standings[w.mrGoon].mrGoonWins += 1;
     if (w.mrLackluster && standings[w.mrLackluster]) standings[w.mrLackluster].mrLacklusterWins += 1;
     if (w.sendIt && standings[w.sendIt]) standings[w.sendIt].sendItWins += 1;
@@ -1271,6 +1340,7 @@ function computeStandings() {
   Object.values(standings).forEach(s => {
     let t = 0;
     t += s.hogs * (scoring.hog || 0);
+    t += s.fishes * (scoring.fish || 0);
     t += s.beers * (scoring.beer || 0);
     t += s.beerShotguns * (scoring.beerShotgun || 0);
     t += s.energyDrinks * (scoring.energyDrink || 0);
@@ -1311,7 +1381,43 @@ function computeStandings() {
 /* ====================================================================
    RENDER — main dispatcher
    ==================================================================== */
+let _renderTimer = null;
 function render() {
+  if (_renderTimer) return;
+  _renderTimer = setTimeout(() => {
+    _renderTimer = null;
+    _renderWithStatePreservation();
+  }, 80);
+}
+
+function _renderWithStatePreservation() {
+  const active = document.activeElement;
+  const captured = active && active.id ? {
+    id: active.id,
+    value: 'value' in active ? active.value : null,
+    selStart: active.selectionStart ?? null,
+    selEnd: active.selectionEnd ?? null,
+  } : null;
+  const scrollY = window.scrollY;
+
+  _renderImmediate();
+
+  requestAnimationFrame(() => {
+    if (captured) {
+      const el = document.getElementById(captured.id);
+      if (el) {
+        if (captured.value !== null && 'value' in el) el.value = captured.value;
+        try { el.focus({ preventScroll: true }); } catch {}
+        if (captured.selStart !== null && el.setSelectionRange) {
+          try { el.setSelectionRange(captured.selStart, captured.selEnd); } catch {}
+        }
+      }
+    }
+    window.scrollTo(0, scrollY);
+  });
+}
+
+function _renderImmediate() {
   // Update header bits
   renderWhoAmI();
   renderDayStrip();
@@ -1367,8 +1473,10 @@ function renderDayStrip() {
   if (!strip) return;
   strip.innerHTML = DAYS.map(d => {
     const isVoting = state.config.votingOpen?.[d.id];
+    const cfg = state.config.dayConfig?.[d.id] || {};
+    const marks = `${cfg.locked ? ' 🔒' : ''}${cfg.excluded ? ' ⊘' : ''}`;
     return `<div class="day-tab ${state.selectedDay === d.id ? 'active' : ''} ${isVoting ? 'voting-open' : ''}" data-day="${d.id}">
-      ${d.label}<br><span style="font-size:8px; opacity:0.7">${d.date}</span>
+      ${d.label}${marks}<br><span style="font-size:8px; opacity:0.7">${d.date}</span>
     </div>`;
   }).join('');
 }
@@ -1440,6 +1548,7 @@ function renderLeaderboard() {
   const filterFn = {
     total:        (a,b) => b.total - a.total,
     hogs:         (a,b) => b.hogs - a.hogs,
+    fishes:       (a,b) => b.fishes - a.fishes,
     beers:        (a,b) => b.beers - a.beers,
     beerShotguns: (a,b) => b.beerShotguns - a.beerShotguns,
     energyDrinks: (a,b) => b.energyDrinks - a.energyDrinks,
@@ -1453,6 +1562,7 @@ function renderLeaderboard() {
   const valFn = {
     total: s => s.total,
     hogs: s => s.hogs,
+    fishes: s => s.fishes,
     beers: s => s.beers,
     beerShotguns: s => s.beerShotguns,
     energyDrinks: s => s.energyDrinks,
@@ -1462,14 +1572,22 @@ function renderLeaderboard() {
     longestShot: s => s.longestShot
   };
   const labelFn = {
-    total: 'PTS', hogs: 'HOGS', beers: 'BEERS', beerShotguns: 'SHOTGUN', energyDrinks: 'CANS', hotTubMins: 'HOT TUB', misses: 'MISS', biggestHog: 'LBS', longestShot: 'YDS'
+    total: 'PTS', hogs: 'HOGS', fishes: 'FISH', beers: 'BEERS', beerShotguns: 'SHOTGUN', energyDrinks: 'CANS', hotTubMins: 'HOT TUB', misses: 'MISS', biggestHog: 'LBS', longestShot: 'YDS'
   };
 
   const m = document.getElementById('main');
   const todayWinners = state.winners?.[state.selectedDay] || {};
   const dayLabel = DAYS.find(d => d.id === state.selectedDay)?.label || '';
 
+  const excludedDayLabels = DAYS
+    .filter(d => state.config.dayConfig?.[d.id]?.excluded)
+    .map(d => d.label);
+  const exclBanner = excludedDayLabels.length
+    ? `<div style="background:var(--bg-card); border-left:3px solid var(--amber); padding:8px 12px; margin-bottom:12px; font-size:12px; color:var(--amber);">⚠ Excluded from totals: ${excludedDayLabels.join(', ')}</div>`
+    : '';
+
   m.innerHTML = `
+    ${exclBanner}
     <div class="section-label">Records</div>
     <div class="records-grid">
       <div class="record-card hog">
@@ -1493,22 +1611,22 @@ function renderLeaderboard() {
       <div class="winners-grid">
         ${todayWinners.mrGoon ? `
           <div class="winner-card goon">
-            <div><div class="w-title">Mr. Goon</div><div class="w-name">${esc(state.players[todayWinners.mrGoon]?.nickname || '?')}</div></div>
+            <div><div class="w-title">Mr. Goon</div><div class="w-name">${esc(state.players[todayWinners.mrGoon]?.nickname || '?')}</div><div class="w-real">${esc(state.players[todayWinners.mrGoon]?.name || '')}</div></div>
             <div style="font-family:'Rye',serif; color:var(--amber); font-size:24px;">★</div>
           </div>` : ''}
         ${todayWinners.mrLackluster ? `
           <div class="winner-card lackluster">
-            <div><div class="w-title">Mr. Lackluster</div><div class="w-name">${esc(state.players[todayWinners.mrLackluster]?.nickname || '?')}</div></div>
+            <div><div class="w-title">Mr. Lackluster</div><div class="w-name">${esc(state.players[todayWinners.mrLackluster]?.nickname || '?')}</div><div class="w-real">${esc(state.players[todayWinners.mrLackluster]?.name || '')}</div></div>
             <div style="font-family:'Rye',serif; color:var(--blood); font-size:24px;">↓</div>
           </div>` : ''}
         ${todayWinners.sendIt ? `
           <div class="winner-card sendit">
-            <div><div class="w-title">Send It</div><div class="w-name">${esc(state.players[todayWinners.sendIt]?.nickname || '?')}</div></div>
+            <div><div class="w-title">Send It</div><div class="w-name">${esc(state.players[todayWinners.sendIt]?.nickname || '?')}</div><div class="w-real">${esc(state.players[todayWinners.sendIt]?.name || '')}</div></div>
             <div style="font-family:'Rye',serif; color:var(--orange); font-size:24px;">⚡</div>
           </div>` : ''}
         ${todayWinners.mrGoodSport ? `
           <div class="winner-card goodsport">
-            <div><div class="w-title">Mr. Good Sport</div><div class="w-name">${esc(state.players[todayWinners.mrGoodSport]?.nickname || '?')}</div></div>
+            <div><div class="w-title">Mr. Good Sport</div><div class="w-name">${esc(state.players[todayWinners.mrGoodSport]?.nickname || '?')}</div><div class="w-real">${esc(state.players[todayWinners.mrGoodSport]?.name || '')}</div></div>
             <div style="font-family:'Rye',serif; color:var(--olive); font-size:24px;">♥</div>
           </div>` : ''}
       </div>
@@ -1516,7 +1634,7 @@ function renderLeaderboard() {
 
     <div class="section-label">Standings</div>
     <div class="lb-filters">
-      ${['total','hogs','beers','beerShotguns','energyDrinks','hotTubMins','misses','biggestHog','longestShot','trends'].map(f =>
+      ${['total','hogs','fishes','beers','beerShotguns','energyDrinks','hotTubMins','misses','biggestHog','longestShot','trends'].map(f =>
         `<button data-filter="${f}" class="${state.lbFilter === f ? 'active' : ''}">${f === 'trends' ? 'TRENDS' : labelFn[f]}</button>`
       ).join('')}
     </div>
@@ -1530,7 +1648,7 @@ function renderLeaderboard() {
           <div class="lb-rank">${i+1}</div>
           <div class="lb-name">
             <div class="nick">${esc(s.nickname)}</div>
-            ${s.nickname !== s.name ? `<div class="real">${esc(s.name)}</div>` : ''}
+            <div class="real">${esc(s.name)}</div>
           </div>
           <div class="lb-score">
             <div class="num">${valFn[state.lbFilter](s)}</div>
@@ -1581,40 +1699,37 @@ function renderStatsEntry() {
   const dayId = state.selectedDay;
   const todayStats = state.rawStats?.[dayId]?.[targetPid] || {};
 
+  const dayLocked = !!state.config.dayConfig?.[dayId]?.locked;
+  const inputsReadOnly = dayLocked && !state.isAdmin;
+  const disAttr = inputsReadOnly ? 'disabled' : '';
+
   m.innerHTML = `
     <div class="section-label">
       ${DAYS.find(d=>d.id===dayId)?.label} — ${esc(state.players[targetPid]?.nickname || '?')}
+      ${dayLocked ? `<span class="muted" style="margin-left:8px;">🔒 ${state.isAdmin ? 'locked (admin can edit)' : 'locked'}</span>` : ''}
       ${state.isAdmin ? `<button class="btn ghost sm" id="switch-target">Switch player</button>` : ''}
     </div>
 
-    <div class="quick-stats">
-      ${STAT_DEFS.map(s => state.isAdmin ? `
-        <div class="stat-button ${s.cls}" data-stat="${s.id}">
-          <div class="icon">${s.icon}</div>
-          <div class="label">${s.label}</div>
-          <input type="number" class="admin-stat-input" inputmode="numeric" data-stat-input="${s.id}" value="${todayStats[pluralKey(s.id)] || 0}" min="0" step="1">
+    <div class="stat-rows">
+      ${STAT_DEFS.map(s => `
+        <div class="stat-row ${s.cls}">
+          <div class="stat-row-icon">${s.icon}</div>
+          <div class="stat-row-label">${s.label}</div>
+          <input type="number" class="stat-row-input" inputmode="numeric" pattern="[0-9]*"
+                 id="stat-input-${s.id}" data-stat-input="${s.id}" ${disAttr}
+                 value="${todayStats[pluralKey(s.id)] ?? ''}" min="0" step="1">
+          <button class="stat-row-plus" data-stat-plus="${s.id}" ${disAttr}>+1</button>
         </div>
-      ` : `
-        <button class="stat-button ${s.cls}" data-stat="${s.id}">
-          <div class="icon">${s.icon}</div>
-          <div class="label">${s.label}</div>
-          <div class="count">${todayStats[pluralKey(s.id)] || 0}</div>
-          <div class="delta">tap +1 · long-press −1</div>
-        </button>
       `).join('')}
-      ${Object.entries(state.config.customStats || {}).map(([id, def]) => state.isAdmin ? `
-        <div class="stat-button" style="border-left-color:var(--olive);" data-custom="${id}">
-          <div class="icon">${esc(def.icon || '＋')}</div>
-          <div class="label">${esc(def.name)}</div>
-          <input type="number" class="admin-stat-input" inputmode="numeric" data-custom-input="${id}" value="${todayStats['custom_' + id] || 0}" min="0" step="1">
+      ${Object.entries(state.config.customStats || {}).map(([id, def]) => `
+        <div class="stat-row custom">
+          <div class="stat-row-icon">${esc(def.icon || '＋')}</div>
+          <div class="stat-row-label">${esc(def.name)}</div>
+          <input type="number" class="stat-row-input" inputmode="numeric" pattern="[0-9]*"
+                 id="custom-input-${id}" data-custom-input="${id}" ${disAttr}
+                 value="${todayStats['custom_' + id] ?? ''}" min="0" step="1">
+          <button class="stat-row-plus" data-custom-plus="${id}" ${disAttr}>+1</button>
         </div>
-      ` : `
-        <button class="stat-button" style="border-left-color:var(--olive);" data-custom="${id}">
-          <div class="icon">${esc(def.icon || '＋')}</div>
-          <div class="label">${esc(def.name)}</div>
-          <div class="count">${todayStats['custom_' + id] || 0}</div>
-          <div class="delta">${def.points >= 0 ? '+' : ''}${def.points} per</div>
-        </button>
       `).join('')}
     </div>
 
@@ -1622,19 +1737,19 @@ function renderStatsEntry() {
       <h3>🐗 Hog Specifics — ${DAYS.find(d=>d.id===dayId)?.label}</h3>
       <div class="field-row">
         <label>Biggest hog today (lbs)</label>
-        <input type="number" id="biggest-hog" value="${todayStats.biggestHog || ''}" min="0" step="1">
+        <input type="number" id="biggest-hog" value="${todayStats.biggestHog || ''}" min="0" step="1" ${disAttr}>
       </div>
       <div class="field-row">
         <label>Longest shot today (yds)</label>
-        <input type="number" id="longest-shot" value="${todayStats.longestShot || ''}" min="0" step="1">
+        <input type="number" id="longest-shot" value="${todayStats.longestShot || ''}" min="0" step="1" ${disAttr}>
       </div>
       <div class="field-row">
         <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-          <input type="checkbox" id="first-blood" ${todayStats.firstBlood ? 'checked' : ''} style="width:auto;">
+          <input type="checkbox" id="first-blood" ${todayStats.firstBlood ? 'checked' : ''} ${disAttr} style="width:auto;">
           First blood of the day
         </label>
       </div>
-      <button class="btn full" id="save-hog-specifics">Save Specifics</button>
+      <button class="btn full" id="save-hog-specifics" ${disAttr}>Save Specifics</button>
       <div class="muted" style="margin-top:8px;">
         Trip records auto-update from these. ${state.isAdmin ? '' : 'Only fill in if it\'s actually yours — admin will sort ties.'}
       </div>
@@ -1647,32 +1762,41 @@ function renderStatsEntry() {
     `}
   `;
 
-  // Quick stat handlers — admin gets direct input, others get tap/long-press
-  if (state.isAdmin) {
-    document.querySelectorAll('.admin-stat-input[data-stat-input]').forEach(input => {
+  // Stat row handlers — same UX for everyone: type a number OR tap +1
+  if (!inputsReadOnly) {
+    document.querySelectorAll('.stat-row-input[data-stat-input]').forEach(input => {
       let lastSaved = input.value;
-      const save = () => { if (input.value !== lastSaved) { lastSaved = input.value; setStatDirect(targetPid, dayId, input.dataset.statInput, parseInt(input.value) || 0); } };
+      const save = () => {
+        if (input.value === lastSaved) return;
+        lastSaved = input.value;
+        const statId = input.dataset.statInput;
+        writeStatValue(targetPid, dayId, pluralKey(statId), input.value, statId.toUpperCase());
+      };
       input.onchange = save;
       input.onblur = save;
     });
-    document.querySelectorAll('.admin-stat-input[data-custom-input]').forEach(input => {
+    document.querySelectorAll('.stat-row-input[data-custom-input]').forEach(input => {
       let lastSaved = input.value;
-      const save = () => { if (input.value !== lastSaved) { lastSaved = input.value; setCustomStatDirect(targetPid, dayId, input.dataset.customInput, parseInt(input.value) || 0); } };
+      const save = () => {
+        if (input.value === lastSaved) return;
+        lastSaved = input.value;
+        const cid = input.dataset.customInput;
+        writeStatValue(targetPid, dayId, 'custom_' + cid, input.value, state.config.customStats?.[cid]?.name || 'Stat');
+      };
       input.onchange = save;
       input.onblur = save;
     });
-  } else {
-    document.querySelectorAll('.stat-button[data-stat]').forEach(btn => {
-      btn.onclick = () => incrementStat(targetPid, dayId, btn.dataset.stat, 1);
-      btn.oncontextmenu = (e) => { e.preventDefault(); incrementStat(targetPid, dayId, btn.dataset.stat, -1); };
+    document.querySelectorAll('.stat-row-plus[data-stat-plus]').forEach(btn => {
+      btn.onclick = () => incrementStat(targetPid, dayId, btn.dataset.statPlus, 1);
     });
-    document.querySelectorAll('.stat-button[data-custom]').forEach(btn => {
-      btn.onclick = () => incrementCustomStat(targetPid, dayId, btn.dataset.custom, 1);
-      btn.oncontextmenu = (e) => { e.preventDefault(); incrementCustomStat(targetPid, dayId, btn.dataset.custom, -1); };
+    document.querySelectorAll('.stat-row-plus[data-custom-plus]').forEach(btn => {
+      btn.onclick = () => incrementCustomStat(targetPid, dayId, btn.dataset.customPlus, 1);
     });
   }
 
-  document.getElementById('save-hog-specifics').onclick = () => saveHogSpecifics(targetPid, dayId);
+  if (!inputsReadOnly) {
+    document.getElementById('save-hog-specifics').onclick = () => saveHogSpecifics(targetPid, dayId);
+  }
 
   if (state.isAdmin) {
     document.getElementById('switch-target').onclick = () => {
@@ -1687,6 +1811,7 @@ function renderStatsEntry() {
 // Map stat id to its raw key (e.g. "hog" -> "hogs")
 function pluralKey(id) {
   if (id === 'hog') return 'hogs';
+  if (id === 'fish') return 'fishes';
   if (id === 'beer') return 'beers';
   if (id === 'beerShotgun') return 'beerShotguns';
   if (id === 'energyDrink') return 'energyDrinks';
@@ -1695,23 +1820,20 @@ function pluralKey(id) {
   return id;
 }
 
+// Atomic increment via Firebase SDK — kills races when multiple devices tap +1 simultaneously.
 async function incrementStat(pid, dayId, statId, delta) {
   const key = pluralKey(statId);
-  const path = `${ROOT_PATH}/rawStats/${dayId}/${pid}/${key}`;
-  const snap = await get(ref(db, path));
-  const cur = snap.val() || 0;
-  const next = Math.max(0, cur + delta);
-  await set(ref(db, path), next);
-  toast(`${statId.toUpperCase()}: ${next}`);
+  await update(ref(db, `${ROOT_PATH}/rawStats/${dayId}/${pid}`), {
+    [key]: increment(delta)
+  });
+  toast(`${statId.toUpperCase()} ${delta >= 0 ? '+' : ''}${delta}`);
 }
 
 async function incrementCustomStat(pid, dayId, statId, delta) {
-  const path = `${ROOT_PATH}/rawStats/${dayId}/${pid}/custom_${statId}`;
-  const snap = await get(ref(db, path));
-  const cur = snap.val() || 0;
-  const next = Math.max(0, cur + delta);
-  await set(ref(db, path), next);
-  toast(`${state.config.customStats[statId]?.name || 'Stat'}: ${next}`);
+  await update(ref(db, `${ROOT_PATH}/rawStats/${dayId}/${pid}`), {
+    [`custom_${statId}`]: increment(delta)
+  });
+  toast(`${state.config.customStats[statId]?.name || 'Stat'} ${delta >= 0 ? '+' : ''}${delta}`);
 }
 
 async function setStatDirect(pid, dayId, statId, value) {
@@ -1729,13 +1851,33 @@ async function setCustomStatDirect(pid, dayId, statId, value) {
   toast(`${state.config.customStats[statId]?.name || 'Stat'}: ${val}`);
 }
 
+// Empty input → delete the key (RTDB treats null as deletion). Otherwise parseInt + clamp >=0.
+async function writeStatValue(pid, dayId, key, rawValue, toastLabel) {
+  const path = `${ROOT_PATH}/rawStats/${dayId}/${pid}/${key}`;
+  if (rawValue === '' || rawValue === null || rawValue === undefined) {
+    await set(ref(db, path), null);
+    if (toastLabel) toast(`${toastLabel}: cleared`);
+    return;
+  }
+  const n = parseInt(rawValue);
+  if (Number.isNaN(n)) return;
+  const val = Math.max(0, n);
+  await set(ref(db, path), val);
+  if (toastLabel) toast(`${toastLabel}: ${val}`);
+}
+
 async function saveHogSpecifics(pid, dayId) {
-  const big = parseInt(document.getElementById('biggest-hog').value) || 0;
-  const lng = parseInt(document.getElementById('longest-shot').value) || 0;
-  const fb  = document.getElementById('first-blood').checked;
+  const bigRaw = document.getElementById('biggest-hog').value;
+  const lngRaw = document.getElementById('longest-shot').value;
+  const fb     = document.getElementById('first-blood').checked;
+  const parseOrNull = (raw) => {
+    if (raw === '' || raw === null || raw === undefined) return null;
+    const n = parseInt(raw);
+    return Number.isNaN(n) ? null : Math.max(0, n);
+  };
   await update(ref(db, `${ROOT_PATH}/rawStats/${dayId}/${pid}`), {
-    biggestHog: big,
-    longestShot: lng,
+    biggestHog: parseOrNull(bigRaw),
+    longestShot: parseOrNull(lngRaw),
     firstBlood: fb
   });
   toast('Saved');
@@ -1880,6 +2022,7 @@ function renderVoting() {
             const selected = myVotes[cat.id] === pid;
             return `<div class="choice ${selected ? 'selected' : ''} ${disabled ? 'disabled' : ''}" data-cat="${cat.id}" data-pid="${pid}">
               <div class="name">${esc(p.nickname || p.name)}</div>
+              <div class="real" style="font-size:11px; color:var(--dim); margin-top:2px;">${esc(p.name)}</div>
               ${selected ? '<div class="rank-badge">YOUR VOTE</div>' : ''}
             </div>`;
           }).join('')}
@@ -2006,6 +2149,36 @@ function renderAdmin() {
     </div>
 
     <div class="admin-section">
+      <h3>📅 Day Controls</h3>
+      <div class="muted" style="margin-bottom:8px;">Exclude a day from the totals (e.g. test night) or lock it so non-admins can't edit. Admin can always edit locked days.</div>
+      <table style="width:100%; border-collapse:collapse; font-size:12px;">
+        <thead>
+          <tr style="text-align:left; color:var(--dim); font-family:'Stardos Stencil',sans-serif; letter-spacing:0.1em;">
+            <th style="padding:6px 4px;">DAY</th>
+            <th style="padding:6px 4px;">EXCLUDE</th>
+            <th style="padding:6px 4px;">LOCK</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${DAYS.map(d => {
+            const cfg = state.config.dayConfig?.[d.id] || {};
+            return `
+              <tr style="border-top:1px solid var(--hairline);">
+                <td style="padding:8px 4px; font-family:'Bitter',serif;">${d.label} <span class="muted">${d.date}</span></td>
+                <td style="padding:8px 4px;">
+                  <button class="btn ghost sm" data-day-toggle="excluded" data-day-id="${d.id}" style="${cfg.excluded ? 'border-color:var(--amber); color:var(--amber);' : ''}">${cfg.excluded ? 'EXCLUDED' : 'included'}</button>
+                </td>
+                <td style="padding:8px 4px;">
+                  <button class="btn ghost sm" data-day-toggle="locked" data-day-id="${d.id}" style="${cfg.locked ? 'border-color:var(--blood); color:var(--blood);' : ''}">${cfg.locked ? '🔒 LOCKED' : 'unlocked'}</button>
+                </td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="admin-section">
       <h3>🏆 Pick / Confirm Daily Winners</h3>
       ${SINGLE_VOTE_CATS.map(cat => {
         const t = tally[cat.id] || [];
@@ -2038,7 +2211,7 @@ function renderAdmin() {
       <div class="scoring-grid">
         ${Object.entries(state.config.scoring).map(([k, v]) => `
           <label>${k}</label>
-          <input type="number" data-score="${k}" value="${v}" step="any">
+          <input type="number" id="score-input-${k}" data-score="${k}" value="${v}" step="any">
         `).join('')}
       </div>
       <button class="btn full" id="save-scoring">Save Scoring</button>
@@ -2066,7 +2239,7 @@ function renderAdmin() {
       <h3>👥 Roster</h3>
       <div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:10px;">
         ${Object.entries(state.players).map(([pid, p]) =>
-          `<span class="player-tag">${esc(p.nickname || p.name)} <span class="x" data-del-player="${pid}">×</span></span>`
+          `<span class="player-tag">${esc(p.nickname || p.name)} <span class="x" data-edit-player="${pid}" style="color:var(--amber); margin-left:6px; cursor:pointer;" title="Edit">✏️</span> <span class="x" data-del-player="${pid}">×</span></span>`
         ).join('')}
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:6px;">
@@ -2088,6 +2261,15 @@ function renderAdmin() {
   // Wire up admin
   document.getElementById('toggle-voting').onclick = () =>
     set(ref(db, `${ROOT_PATH}/config/votingOpen/${dayId}`), !open);
+
+  document.querySelectorAll('[data-day-toggle]').forEach(btn => {
+    btn.onclick = () => {
+      const did = btn.dataset.dayId;
+      const which = btn.dataset.dayToggle;
+      const cur = !!state.config.dayConfig?.[did]?.[which];
+      set(ref(db, `${ROOT_PATH}/config/dayConfig/${did}/${which}`), !cur);
+    };
+  });
 
   document.querySelectorAll('[data-set-winner]').forEach(b => {
     b.onclick = () => {
@@ -2157,6 +2339,9 @@ function renderAdmin() {
       if (confirm('Remove this player? Their stats stay but the player disappears from leaderboards.'))
         remove(ref(db, `${ROOT_PATH}/players/${b.dataset.delPlayer}`));
     };
+  });
+  document.querySelectorAll('[data-edit-player]').forEach(b => {
+    b.onclick = (e) => { e.stopPropagation(); editPlayer(b.dataset.editPlayer); };
   });
   document.getElementById('admin-add-player').onclick = () => {
     const name = document.getElementById('add-name').value.trim();
@@ -2313,9 +2498,12 @@ function openWhoAmI() {
       <p>Pick yourself. We'll save it on this device.</p>
       ${players.length === 0 ? '<div class="empty-state">No players yet — add yourself below.</div>' :
         players.map(([pid, p]) => `
-          <button class="btn ghost full" data-pid="${pid}" style="margin-bottom:6px; text-align:left;">
-            ${esc(p.nickname || p.name)}${p.nickname && p.nickname !== p.name ? ` <span class="muted">(${esc(p.name)})</span>` : ''}
-          </button>
+          <div style="display:flex; gap:6px; margin-bottom:6px;">
+            <button class="btn ghost" data-pid="${pid}" style="flex:1; text-align:left;">
+              ${esc(p.nickname || p.name)} <span class="muted">(${esc(p.name)})</span>
+            </button>
+            <button class="btn ghost" data-edit-pid="${pid}" title="Edit name/nickname" style="width:44px;">✏️</button>
+          </div>
         `).join('')
       }
       <div style="border-top:1px solid var(--hairline); margin-top:10px; padding-top:12px;">
@@ -2337,6 +2525,9 @@ function openWhoAmI() {
       render();
     };
   });
+  overlay.querySelectorAll('[data-edit-pid]').forEach(b => {
+    b.onclick = (e) => { e.stopPropagation(); editPlayer(b.dataset.editPid); };
+  });
   document.getElementById('wai-add').onclick = async () => {
     const name = document.getElementById('wai-name').value.trim();
     const nick = document.getElementById('wai-nick').value.trim();
@@ -2350,6 +2541,33 @@ function openWhoAmI() {
     render();
   };
   document.getElementById('who-cancel').onclick = () => overlay.remove();
+}
+
+function editPlayer(pid) {
+  const p = state.players[pid];
+  if (!p) return;
+  const overlay = document.createElement('div');
+  overlay.className = 'pin-modal';
+  overlay.innerHTML = `
+    <div class="pin-modal-inner" style="max-width:360px;">
+      <h2>Edit Hunter</h2>
+      <p>Update real name or nickname.</p>
+      <input type="text" class="text-input" id="edit-player-name" placeholder="Real name" maxlength="30" autocomplete="off" value="${esc(p.name || '')}" style="margin-bottom:6px;">
+      <input type="text" class="text-input" id="edit-player-nick" placeholder="Nickname" maxlength="20" autocomplete="off" value="${esc(p.nickname || '')}" style="margin-bottom:8px;">
+      <button class="btn full" id="edit-player-save">Save</button>
+      <button class="btn ghost full" id="edit-player-cancel" style="margin-top:6px;">Cancel</button>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  overlay.querySelector('#edit-player-save').onclick = async () => {
+    const name = overlay.querySelector('#edit-player-name').value.trim();
+    const nick = overlay.querySelector('#edit-player-nick').value.trim();
+    if (!name) return toast('Real name required');
+    await update(ref(db, `${ROOT_PATH}/players/${pid}`), { name, nickname: nick || name });
+    overlay.remove();
+    toast('Updated');
+  };
+  overlay.querySelector('#edit-player-cancel').onclick = () => overlay.remove();
 }
 
 /* ====================================================================
@@ -2373,6 +2591,7 @@ function openPlayerBreakdown(pid) {
 
     // Base stats
     const hogs = ds.hogs || 0;
+    const fishes = ds.fishes || 0;
     const beers = ds.beers || 0;
     const shotguns = ds.beerShotguns || 0;
     const energy = ds.energyDrinks || 0;
@@ -2381,6 +2600,7 @@ function openPlayerBreakdown(pid) {
     const fb = ds.firstBlood ? 1 : 0;
 
     dayPts += hogs * (scoring.hog || 0);
+    dayPts += fishes * (scoring.fish || 0);
     dayPts += beers * (scoring.beer || 0);
     dayPts += shotguns * (scoring.beerShotgun || 0);
     dayPts += energy * (scoring.energyDrink || 0);
@@ -2415,13 +2635,14 @@ function openPlayerBreakdown(pid) {
       }
     });
 
-    const hasData = hogs || beers || shotguns || energy || hotTub || misses || fb || awardTags || customRows;
+    const hasData = hogs || fishes || beers || shotguns || energy || hotTub || misses || fb || awardTags || customRows;
     grandTotal += dayPts;
 
     dayBlocks += `
       <div class="bd-day-block" ${!hasData ? 'style="opacity:0.5;"' : ''}>
         <div class="bd-day-title">${day.label} — ${day.date}</div>
         <div class="bd-stat-row"><span class="bd-label">Hogs</span><span class="bd-val">${hogs}</span></div>
+        <div class="bd-stat-row"><span class="bd-label">Fish</span><span class="bd-val">${fishes}</span></div>
         <div class="bd-stat-row"><span class="bd-label">Beers</span><span class="bd-val">${beers}</span></div>
         <div class="bd-stat-row"><span class="bd-label">Shotguns</span><span class="bd-val">${shotguns}</span></div>
         <div class="bd-stat-row"><span class="bd-label">Energy Drinks</span><span class="bd-val">${energy}</span></div>
@@ -2446,7 +2667,7 @@ function openPlayerBreakdown(pid) {
   overlay.innerHTML = `
     <div class="breakdown-inner">
       <h2>${esc(p.nickname || p.name)}</h2>
-      <div class="bd-sub">${p.nickname !== p.name ? esc(p.name) + ' — ' : ''}Full Score Breakdown</div>
+      <div class="bd-sub">${esc(p.name)} — Full Score Breakdown</div>
       ${dayBlocks}
       ${bonusHtml ? `
         <div class="bd-day-block" style="border-left-color:var(--orange);">
@@ -2491,6 +2712,7 @@ function computePlayerDayScores() {
       let pts = 0;
 
       pts += (ds.hogs || 0) * (scoring.hog || 0);
+      pts += (ds.fishes || 0) * (scoring.fish || 0);
       pts += (ds.beers || 0) * (scoring.beer || 0);
       pts += (ds.beerShotguns || 0) * (scoring.beerShotgun || 0);
       pts += (ds.energyDrinks || 0) * (scoring.energyDrink || 0);
@@ -2765,6 +2987,7 @@ function renderTv() {
   panels.push({ title: 'Total Standings', rows: arr.slice().sort((a,b)=>b.total-a.total), key: 'total', unit: 'PTS' });
   // Hog kings
   if (arr.some(s => s.hogs > 0)) panels.push({ title: 'Hog Kings', rows: arr.slice().sort((a,b)=>b.hogs-a.hogs), key: 'hogs', unit: 'HOGS' });
+  if (arr.some(s => s.fishes > 0)) panels.push({ title: 'Fish Kings', rows: arr.slice().sort((a,b)=>b.fishes-a.fishes), key: 'fishes', unit: 'FISH' });
   // Beer drinkers
   if (arr.some(s => s.beers > 0)) panels.push({ title: 'Beer Standings', rows: arr.slice().sort((a,b)=>b.beers-a.beers), key: 'beers', unit: 'BEERS' });
   // Shotgunners
